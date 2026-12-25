@@ -9,7 +9,10 @@ export const eligible = `active AND id<>$1 AND
 export const users = async (user, { limit, offset }) => {
   return (
     await pool.query(
-      `SELECT id,name,email,role,buyer,active,active AND EXISTS(SELECT FROM pending_passwords WHERE account=accounts.id AND creator=$1) AS pending, (${eligible}) AS issuable FROM accounts ORDER BY name,id LIMIT $2 OFFSET $3`,
+      `SELECT id,name,email,role,buyer,active,
+        (SELECT at FROM events WHERE module='users' AND target=accounts.id::text AND action='login'
+         ORDER BY seq DESC LIMIT 1) AS "lastLogin",
+        active AND EXISTS(SELECT FROM pending_passwords WHERE account=accounts.id AND creator=$1) AS pending, (${eligible}) AS issuable FROM accounts ORDER BY name,id LIMIT $2 OFFSET $3`,
       [user.id, limit, offset],
     )
   ).rows;

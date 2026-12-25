@@ -56,9 +56,13 @@ test('ENSA PostgreSQL API', async (t) => {
     );
     await api(path, (await login(other)).token, {}, 404);
     await api('/auth/login', null, { email, password: 'incorrect' }, 401);
-    assert.ok((await api('/users', admin)).find((u) => u.id === user.id).pending);
+    const beforeLogin = (await api('/users', admin)).find((u) => u.id === user.id);
+    assert.ok(beforeLogin.pending);
+    assert.equal(beforeLogin.lastLogin, null);
     assert.ok((await api(path, admin, {})).password === password);
     await login(email);
+    const signedIn = (await api('/users', admin)).find((u) => u.id === user.id);
+    assert.ok(Number.isFinite(Date.parse(signedIn.lastLogin)));
     await api(path, admin, {}, 404);
     assert.equal(
       (await pool.query('SELECT 1 FROM pending_passwords WHERE account=$1', [user.id])).rowCount,
