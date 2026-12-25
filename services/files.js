@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { get } from '../models/records.js';
 import { pool, one, tx } from '../config/db.js';
 import { audit } from '../models/audit.js';
@@ -15,18 +16,27 @@ export const resolveComment = (user, def, params) =>
     await audit(db, user, 'resolve', def.module, params.id);
     return row;
   });
-export const upload = (user, def, params, body, type) =>
+export const upload = (user, def, params, body, type, query) =>
   tx(async (db) => {
-    check(!def.masked, 403, 'FORBIDDEN');
+    check(
+      !def.masked && (def.level === 'edit' || (def.module === 'qcPlans' && user.role === 'QC')),
+      403,
+      'FORBIDDEN',
+    );
+    const { name, kind } = z
+      .object({ name: z.string().max(250).optional(), kind: z.string().max(120).optional() })
+      .parse(query);
 
     const magic = {
       'image/jpeg': 'ffd8ff',
+      'image/webp': '52494646',
       'image/png': '89504e470d0a1a0a',
       'application/pdf': '255044462d',
     };
     check(
       Buffer.isBuffer(body) &&
         Object.hasOwn(magic, type) &&
+        (type !== 'image/webp' || body.toString('ascii', 8, 12) === 'WEBP') &&
         body.subarray(0, 8).toString('hex').startsWith(magic[type]),
       415,
       'UNSUPPORTED_FILE',
@@ -34,8 +44,8 @@ export const upload = (user, def, params, body, type) =>
     await get(db, user, def, params.id, true);
     const row = await one(
       db,
-      'INSERT INTO attachments(record,author,mime,content) VALUES($1,$2,$3,$4) RETURNING id',
-      [params.id, user.id, type, body],
+      'INSERT INTO attachments(record,author,mime,content,filename,kind) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',
+      [params.id, user.id, type, body, name, kind],
     );
     await audit(db, user, 'attach', def.module, params.id);
     return row;

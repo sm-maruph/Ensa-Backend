@@ -1,6 +1,12 @@
 # ENSA backend
 
-Standalone Node 24 / Express 5 API for PostgreSQL 18. The Vite site and its SQLite service remain independent. No production account, demo rows or automatic import from browser storage are included.
+Standalone Node 24 / Express 5 API for PostgreSQL 18. The Vite frontend uses /api/v1 by default. SQLite is limited to explicit demo mode. No production account, demo rows or automatic import from browser storage are included.
+
+## Temporary password handoff
+
+Apply migration 005 and set HANDOFF_KEY on the API before deploying the connected frontend. Generate a separate 32-byte hex key once in a trusted terminal with openssl rand -hex 32. Keep it stable across restarts and replicas in Coolify's runtime secrets. Never expose it to Vite or commit it. New local clusters generate this key automatically.
+
+Only the creating administrator can reopen a pending password through Users & roles. Retrieval is audited. Successful login deletes the encrypted copy in the same transaction. Older accounts and the bootstrap CLI do not have recoverable copies. Users should change their initial password in My profile. Restoring a database backup can restore older pending credentials.
 
 ## Run locally
 

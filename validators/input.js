@@ -15,7 +15,13 @@ export const login = z.strictObject({
 });
 export const password = z.string().min(15).max(256);
 export const account = login
-  .extend({ password, name: text(100), role: z.enum(Object.keys(access)), buyer: text(160).optional() })
+  .extend({
+    temporary: z.boolean().optional(),
+    password,
+    name: text(100),
+    role: z.enum(Object.keys(access)),
+    buyer: text(160).optional(),
+  })
   .refine((v) => v.role !== 'Buyer' || v.buyer, { path: ['buyer'], message: 'Buyer required' });
 export const page = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
@@ -32,6 +38,15 @@ const input = z.strictObject({
   reason: text(500).optional(),
   remarks: text(2000).optional(),
   proposePrice: z.boolean().optional(),
+  stylePrice: z
+    .strictObject({
+      amount: z
+        .string()
+        .regex(/^\d+(\.\d+)?$/)
+        .max(32),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+    })
+    .optional(),
   submissions: z
     .array(z.json())
     .max(100)
@@ -61,7 +76,7 @@ export function parseRecord(body, def, editing) {
   check(data.status === undefined || def.statuses.includes(data.status), 422, 'INVALID_STATUS');
   for (const [key, v] of Object.entries(data.values ?? {})) {
     check(def.fields.includes(key) && safe(v), 422, 'INVALID_FIELD');
-    if (!['Checklist', 'Thresholds', 'Defects', 'Certificates'].includes(key))
+    if (!['Checklist', 'Thresholds', 'Defects', 'Certificates', 'site'].includes(key))
       check(
         typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean',
         422,

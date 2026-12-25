@@ -41,6 +41,20 @@ export async function workflow(db, key, fields, status, due, old, data, user, pa
       });
     }
   }
+  if (data.stylePrice) {
+    requireValue(
+      key === 'orders' && quotes.length < 4 && Number(data.stylePrice.amount) > 0,
+      'INVALID_PRICE',
+    );
+    quotes.push({
+      ...data.stylePrice,
+      role: user.role,
+      date,
+      round: ['First', 'Second', 'Third', 'Final'][quotes.length],
+    });
+  }
+  if (key === 'qcPlans' && fields.site != null)
+    z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]).parse(fields.site);
   if (key === 'commercial') {
     requireValue(fields['PO number'], 'PO_REQUIRED');
     if (status === 'Paid') z.iso.date().parse(fields['Payment received']);
@@ -62,6 +76,11 @@ export async function workflow(db, key, fields, status, due, old, data, user, pa
   if (key === 'rules' && status === 'Active')
     requireValue(Number(fields['Response window hours']) > 0, 'INVALID_WINDOW');
   if (key === 'qcPlans') {
+    const inspector = await one(db, "SELECT name FROM accounts WHERE id=$1 AND active AND role='QC'", [
+      z.uuid().parse(fields.inspector),
+    ]);
+    requireValue(inspector && fields.start && fields.end && fields.start < fields.end, 'INVALID_PLAN');
+    fields.name = inspector.name;
     requireValue(parent && fields.inspector && fields.type && due, 'INVALID_PLAN');
     requireValue(
       await one(

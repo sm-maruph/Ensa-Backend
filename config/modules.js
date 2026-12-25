@@ -12,7 +12,7 @@ Object.assign(catalog, {
   qcPlans: extra(
     'Inspection plans',
     'PLN',
-    'orderId|name|inspector|factory|start|end|priority|type|remarks',
+    'orderId|name|inspector|factory|start|end|priority|type|remarks|site',
     'Scheduled|Completed|Cancelled',
   ),
   punches: extra(

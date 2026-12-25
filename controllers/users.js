@@ -5,6 +5,8 @@ import * as v from '../validators/input.js';
 import { check } from '../helpers/error.js';
 export const login = (r) => auth.signIn(r.body);
 export const create = (r) => auth.createUser(r.user, r.body);
+export const issue = (r) => auth.issuePassword(r.user, v.id.parse(r.params.id));
+export const handoff = (r) => auth.handoff(r.user, v.id.parse(r.params.id));
 export const toggle = (r) =>
   auth.setActive(r.user, v.id.parse(r.params.id), z.boolean().parse(r.body?.active));
 export const change = (r) =>

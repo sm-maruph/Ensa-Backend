@@ -1,3 +1,4 @@
+import { seal, unseal } from '../helpers/handoff.js';
 import { randomBytes } from 'node:crypto';
 import { pool, tx, one } from '../config/db.js';
 import { check } from '../helpers/error.js';
@@ -24,6 +25,12 @@ export async function createUser(actor, body) {
         columns,
       [data.email, data.name, data.role, data.buyer ?? null, secret],
     );
+    if (actor && data.temporary)
+      await c.query('INSERT INTO pending_passwords(account,creator,sealed) VALUES($1,$2,$3)', [
+        row.id,
+        actor.id,
+        seal(data.password, row.id, actor.id),
+      ]);
     await audit(c, actor ?? row, 'create', 'users', row.id);
     return row;
   });
@@ -53,8 +60,44 @@ export async function signIn(body) {
       "INSERT INTO sessions(digest,account,expires) VALUES($1,$2,now()+interval '8 hours') RETURNING expires",
       [digest(token), row.id],
     );
+    await c.query('DELETE FROM pending_passwords WHERE account=$1', [row.id]);
     await audit(c, current, 'login', 'users', row.id);
     return { token, expires, user: current };
+  });
+}
+import { eligible } from '../models/users.js';
+export async function issuePassword(actor, id) {
+  check(actor.role === admin, 403, 'FORBIDDEN');
+  const password = randomBytes(24).toString('base64url');
+  const secret = await hash(password);
+  return tx(async (c) => {
+    check(await one(c, 'SELECT id FROM accounts WHERE id=$1 FOR UPDATE', [id]));
+    check(
+      await one(c, `SELECT id FROM accounts WHERE id=$2 AND ${eligible}`, [actor.id, id]),
+      409,
+      'NOT_ELIGIBLE',
+    );
+    await c.query('INSERT INTO pending_passwords(account,creator,sealed) VALUES($1,$2,$3)', [
+      id,
+      actor.id,
+      seal(password, id, actor.id),
+    ]);
+    await c.query('UPDATE accounts SET password_hash=$2 WHERE id=$1', [id, secret]);
+    await audit(c, actor, 'issue_password', 'users', id);
+    return { password };
+  });
+}
+export async function handoff(actor, id) {
+  return tx(async (c) => {
+    check(await one(c, 'SELECT id FROM accounts WHERE id=$1 AND active FOR UPDATE', [id]));
+    const row = check(
+      await one(c, 'SELECT sealed FROM pending_passwords WHERE account=$1 AND creator=$2', [
+        id,
+        actor.id,
+      ]),
+    );
+    await audit(c, actor, 'view_temporary_password', 'users', id);
+    return { password: unseal(row.sealed, id, actor.id) };
   });
 }
 export async function changePassword(user, oldPassword, newPassword) {

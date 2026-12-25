@@ -1,10 +1,16 @@
 import { pool, one } from '../config/db.js';
 import { check } from '../helpers/error.js';
+// Only the provisioning administrator may replace a lost, unused legacy password.
+export const eligible = `active AND id<>$1 AND
+ EXISTS(SELECT FROM events WHERE module='users' AND target=accounts.id::text AND action='create' AND actor=$1)
+ AND NOT EXISTS(SELECT FROM events WHERE module='users' AND target=accounts.id::text AND action IN ('login','password_changed','issue_password'))
+ AND NOT EXISTS(SELECT FROM pending_passwords WHERE account=accounts.id)
+ AND NOT EXISTS(SELECT FROM sessions WHERE account=accounts.id)`;
 export const users = async (user, { limit, offset }) => {
   return (
     await pool.query(
-      'SELECT id,name,email,role,buyer,active FROM accounts ORDER BY name,id LIMIT $1 OFFSET $2',
-      [limit, offset],
+      `SELECT id,name,email,role,buyer,active,active AND EXISTS(SELECT FROM pending_passwords WHERE account=accounts.id AND creator=$1) AS pending, (${eligible}) AS issuable FROM accounts ORDER BY name,id LIMIT $2 OFFSET $3`,
+      [user.id, limit, offset],
     )
   ).rows;
 };

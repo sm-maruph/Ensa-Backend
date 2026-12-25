@@ -57,7 +57,7 @@ export function project(row, def) {
   };
 }
 const cols =
-  'r.id,r.status,r.due::text,r.fields,r.version,r.created_at,r.updated_at,r.parent,r.owner_id,r.quotes,r.revisions,r.submissions';
+  'r.id,r.status,r.due::text,r.fields,r.version,r.created_at,r.updated_at,r.parent,r.owner_id,r.workflow,r.quotes,r.revisions,r.submissions';
 export async function get(db, user, def, id, lock = false) {
   const { where, args } = scope(user, def, { id });
   return check(

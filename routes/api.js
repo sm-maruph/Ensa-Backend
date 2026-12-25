@@ -5,19 +5,21 @@ import * as users from '../controllers/users.js';
 import * as records from '../controllers/records.js';
 import * as workspace from '../services/workspace.js';
 import { page } from '../validators/input.js';
+import { quality } from '../services/quality.js';
 const router = express.Router();
 function reply(handler, status = 200) {
   return async (req, res) => res.status(status).json({ data: await handler(req), requestId: req.id });
 }
-export const limiter = (limit, windowMs) =>
+export const limiter = (limit, windowMs, skipSuccessfulRequests = false) =>
   rateLimit({
     windowMs,
+    skipSuccessfulRequests,
     limit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: (req, res) => res.status(429).json({ error: { code: 'RATE_LIMITED' }, requestId: req.id }),
   });
-router.post('/auth/login', limiter(12, 60000), reply(users.login));
+router.post('/auth/login', limiter(12, 60000, true), reply(users.login));
 router.use(authenticate);
 router.post('/auth/logout', reply(users.logout));
 router.post('/auth/password', limiter(6, 60000), reply(users.change));
@@ -42,14 +44,23 @@ router.get(
   '/activity',
   reply((r) => workspace.activity(r.user, page.parse(r.query))),
 );
+router.post('/users/:id/issue-password', administrator, limiter(10, 60000), reply(users.issue));
 router.get('/users', administrator, reply(users.users));
 router.post('/users', administrator, reply(users.create, 201));
+router.post('/users/:id/temporary-password', administrator, limiter(20, 60000), reply(users.handoff));
 router.patch('/users/:id', administrator, reply(users.toggle));
+router.post('/employees/import', administrator, reply(records.importEmployees, 201));
+router.post(
+  '/quality/:id/:action',
+  reply((r) => quality(r.user, r.params.id, r.params.action, r.body)),
+);
+router.post('/place-order', reply(records.placeOrder, 201));
 router.get('/directory', users.staff, reply(users.directory));
 router.get('/messages', users.staff, reply(users.messages));
 router.post('/messages', users.staff, reply(users.send, 201));
 router.patch('/messages/:id/read', users.staff, reply(users.markRead));
 const base = '/records/:module';
+router.get('/workspace/:module', permit(), reply(records.workspace));
 router.get(base, permit(), reply(records.browse));
 router.get(base + '/:id', permit(), reply(records.read));
 router.post(base, permit('edit'), reply(records.write, 201));
@@ -59,8 +70,12 @@ router.post(base + '/:id/comments', permit('comment'), reply(records.comment, 20
 router.patch(base + '/:id/comments/:comment/resolve', permit('edit'), reply(records.resolveComment));
 router.post(
   base + '/:id/files',
-  permit('edit'),
-  express.raw({ type: ['image/jpeg', 'image/png', 'application/pdf'], limit: '5mb', inflate: false }),
+  permit(),
+  express.raw({
+    type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+    limit: '5mb',
+    inflate: false,
+  }),
   reply(records.upload, 201),
 );
 router.get(base + '/:id/files/:file', permit(), records.download);

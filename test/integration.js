@@ -42,6 +42,48 @@ test('ENSA PostgreSQL API', async (t) => {
   const email = 'root@example.com';
   await createUser(null, { name: 'Root', email, password, role: 'User Administrator' });
   const { token: admin } = await login(email);
+  await t.test('only the creator can reopen a temporary password until successful login', async () => {
+    const email = 'pending@example.org';
+    const body = { email, name: 'Pending', role: 'Management', temporary: true, password };
+    const user = await api('/users', admin, body, 201);
+    const path = '/users/' + user.id + '/temporary-password';
+    const other = 'otheradmin@example.org';
+    await api(
+      '/users',
+      admin,
+      { email: other, name: 'Other', role: 'User Administrator', password },
+      201,
+    );
+    await api(path, (await login(other)).token, {}, 404);
+    await api('/auth/login', null, { email, password: 'incorrect' }, 401);
+    assert.ok((await api('/users', admin)).find((u) => u.id === user.id).pending);
+    assert.ok((await api(path, admin, {})).password === password);
+    await login(email);
+    await api(path, admin, {}, 404);
+    assert.equal(
+      (await pool.query('SELECT 1 FROM pending_passwords WHERE account=$1', [user.id])).rowCount,
+      0,
+    );
+  });
+  await t.test('legacy provisioning before first sign-in only', async () => {
+    const email = 'unused@example.org';
+    const user = await api(
+      '/users',
+      admin,
+      { email, password, name: 'Unused', role: 'Management' },
+      201,
+    );
+    const path = '/users/' + user.id;
+    assert.ok((await api('/users', admin)).find((u) => u.id === user.id).issuable);
+    await api(path + '/issue-password', (await login('otheradmin@example.org')).token, {}, 409);
+    const issued = await api(path + '/issue-password', admin, {});
+    await api(path + '/issue-password', admin, {}, 409);
+    await api('/auth/login', null, { email, password }, 401);
+    assert.ok((await api(path + '/temporary-password', admin, {})).password === issued.password);
+    await login(email, issued.password);
+    await api(path + '/issue-password', admin, {}, 409);
+    await api(path + '/temporary-password', admin, {}, 404);
+  });
   const tokens = {},
     accounts = {};
   await t.test('authentication, admin provisioning and denies', async () => {
@@ -55,6 +97,7 @@ test('ENSA PostgreSQL API', async (t) => {
       'Commercial',
       'Accounts',
       'Marketing',
+      'QC Manager',
     ].entries()) {
       const email = 'staff' + i + '@example.com';
       accounts[role] = await api(
@@ -136,6 +179,18 @@ test('ENSA PostgreSQL API', async (t) => {
       201,
     );
     assert.equal((await api('/records/enquiries/' + enq.id, tokens.Marketing)).quotes.length, 1);
+    await api(
+      '/records/enquiries/' + enq.id,
+      tokens.Marketing,
+      { version: 1, status: 'Confirmed' },
+      200,
+      'PATCH',
+    );
+    assert.ok(
+      (await api('/workspace/portal', tokens.Marketing)).items.some(
+        (item) => item.values['Enquiry reference'] === enq.id,
+      ),
+    );
     const com = await api(
       '/records/commercial',
       tokens.Commercial,
@@ -171,15 +226,76 @@ test('ENSA PostgreSQL API', async (t) => {
     const { access, definition } = await import('../config/modules.js');
     const { dashboard, alerts } = await import('../services/workspace.js');
     const { list } = await import('../models/records.js');
+    const { workspacePage } = await import('../models/workspace.js');
+    const visible = await api('/workspace/portal', b);
+    assert.equal(visible.items.find((item) => item.id === row.id).values.Remarks, undefined);
+    assert.equal(visible.items.find((item) => item.id === row.id).comments.length, 1);
+    assert.deepEqual(visible.items.find((item) => item.id === row.id).attachments, []);
+    assert.equal(
+      (await api('/workspace/orders', m)).items.find((r) => r.id === row.id).assignments['QC officer'],
+      accounts.QC.id,
+    );
     for (const role of Object.keys(access)) {
       const user = { id: accounts.QC.id, buyer: 'A', role };
       await dashboard(user);
       await alerts(user, { limit: 10, offset: 0 });
       for (const key of Object.keys(access[role])) {
         if (['users', 'activity'].includes(key)) continue;
+        await workspacePage(user, definition(user, key), { limit: 100, offset: 0 });
         await list(user, definition(user, key), { limit: 10, offset: 0, q: 'test' });
       }
     }
+  });
+  await t.test('employee batch rollback and QC schedule to review', async () => {
+    const entries = [{ 'Employee ID': 'ABC', Name: 'Test' }];
+    await api('/employees/import', admin, { entries: [...entries, ...entries] }, 409);
+    await api('/employees/import', admin, { entries }, 201);
+    const manager = tokens['QC Manager'];
+    const due = (await pool.query("select to_char(now() at time zone 'Asia/Dhaka','YYYY-MM-DD') as day"))
+      .rows[0].day;
+    const plan = await api(
+      '/records/qcPlans',
+      manager,
+      {
+        due,
+        values: {
+          orderId: row.id,
+          inspector: accounts.QC.id,
+          start: '09:00',
+          end: '11:00',
+          type: 'Final',
+          site: [23, 90],
+        },
+      },
+      201,
+    );
+    const punch = '/quality/' + plan.id + '/punch';
+    await api(punch, b, { version: 1 }, 403);
+    await api(punch, q, {
+      version: 1,
+      action: 'in',
+      coords: { latitude: 23, longitude: 90, accuracy: 10 },
+    });
+    assert.ok((await api('/workspace/qcPlans', q)).items[0].punch.at);
+    const report = await api(
+      '/records/production',
+      q,
+      {
+        values: {
+          Style: 'Test',
+          'Order reference': row.id,
+          planId: plan.id,
+          'Inspection type': 'Final',
+          'AQL result': 'Pass',
+        },
+      },
+      201,
+    );
+    await api('/quality/' + report.id + '/review', manager, { version: 1, result: 'Pass' });
+    assert.equal(
+      (await api('/workspace/production', q)).items.find((r) => r.id === report.id).review.result,
+      'Pass',
+    );
   });
   await t.test('disable revokes session, logout, least privilege', async () => {
     await api('/users/' + accounts.Buyer.id, admin, { active: false }, 200, 'PATCH');

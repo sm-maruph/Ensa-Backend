@@ -69,6 +69,8 @@ else if (action === 'init') {
       url('ensa_backend', app) +
       '\nMIGRATION_DATABASE_URL=' +
       url('ensa_migration', migration) +
+      '\nHANDOFF_KEY=' +
+      randomBytes(32).toString('hex') +
       '\n',
     { mode: 0o600 },
   );

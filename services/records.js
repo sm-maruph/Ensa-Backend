@@ -4,17 +4,33 @@ import { parseRecord } from '../validators/input.js';
 import { check } from '../helpers/error.js';
 import { get, project, persist } from '../models/records.js';
 import { audit } from '../models/audit.js';
-export async function save(user, def, id, body) {
+import { definition } from '../config/modules.js';
+export async function importEmployees(user, entries) {
+  check(Array.isArray(entries) && entries.length > 0 && entries.length <= 500, 422, 'INVALID_BATCH');
+  return tx(async (db) => {
+    for (const values of entries)
+      await save(
+        user,
+        definition(user, 'employees'),
+        null,
+        { values, status: values['Leave job date'] ? 'Inactive' : 'Active' },
+        db,
+      );
+    return { count: entries.length };
+  });
+}
+export async function save(user, def, id, body, connection) {
   const data = parseRecord(body, def, !!id);
   const key = def.module;
-  return tx(async (db) => {
+  const execute = connection ? (fn) => fn(connection) : tx;
+  return execute(async (db) => {
     const old = id ? await get(db, user, def, id, true) : null;
     check(!old || data.version === old.version, 409, 'VERSION_CONFLICT');
     const fields = { ...old?.fields, ...data.values };
     const status = data.status ?? old?.status ?? def.statuses[0];
     const due = data.due === undefined ? old?.due : data.due || null;
     const first = def.fields[0];
-    check(typeof fields[first] === 'string' && fields[first].trim(), 422, 'PRIMARY_FIELD_REQUIRED');
+
     if (key === 'orders' && old && !['Management', 'Merchandising Manager'].includes(user.role)) {
       for (const field of ['QC officer', 'Merchandiser'])
         check(fields[field] === old.fields[field], 403, 'MANAGER_MUST_ASSIGN');
@@ -33,6 +49,39 @@ export async function save(user, def, id, body) {
       const order = await get(db, user, { module: 'orders' }, parent, true);
       if (def.fields.includes('Buyer')) fields.Buyer = order.fields.Buyer;
       if (def.fields.includes('Style')) fields.Style = order.fields.Style;
+    }
+    check(typeof fields[first] === 'string' && fields[first].trim(), 422, 'PRIMARY_FIELD_REQUIRED');
+    if (key === 'production' && fields['Inspection type'] && ['QC', 'QC Manager'].includes(user.role)) {
+      const rule = await one(
+        db,
+        "SELECT fields->'Thresholds' AS limits FROM records WHERE module='qualitySettings' AND NOT archived AND status='Active' AND fields->>'Name'=$1",
+        [fields.Buyer],
+      );
+      if (rule?.limits) {
+        const limits = rule.limits;
+        check(
+          Number(fields['Inspected quantity']) === Number(limits.sample),
+          422,
+          'SAMPLE_SIZE_MISMATCH',
+        );
+        const keys = ['Critical', 'Major', 'Minor'];
+        check(
+          keys.every((k) => /^\d+$/.test(fields[k + ' defects'])),
+          422,
+          'DEFECT_COUNTS_REQUIRED',
+        );
+        fields['AQL result'] = keys.some((k) => Number(fields[k + ' defects']) > Number(limits[k]))
+          ? 'Fail'
+          : 'Pass';
+      }
+    }
+    if (key === 'qualitySettings') {
+      check(
+        ['Critical', 'Major', 'Minor', 'sample'].every((k) => /^\d+$/.test(fields.Thresholds?.[k])) &&
+          Number(fields.Thresholds.sample) > 0,
+        422,
+        'INVALID_LIMITS',
+      );
     }
     if (old && key === 'orders' && old.fields.Buyer !== fields.Buyer) {
       check(false, 409, 'BUYER_LOCKED');
@@ -108,6 +157,8 @@ export async function save(user, def, id, body) {
         'APPROVER_REQUIRED',
       );
     }
+    if (key === 'qcPlans' && old && (old.workflow.punch || old.workflow.evidence))
+      check(false, 409, 'PLAN_IN_PROGRESS');
     const extra = await workflow(db, key, fields, status, due, old, data, user, parent);
     const row = await persist(db, {
       ...extra,
@@ -120,6 +171,18 @@ export async function save(user, def, id, body) {
       module: key,
       user: user.id,
     });
+    if (key === 'production' && ['QC', 'QC Manager'].includes(user.role) && fields['Inspection type']) {
+      check(user.role !== 'QC' || old?.workflow.review?.result !== 'Pass', 409, 'INSPECTION_APPROVED');
+      const date = new Date().toISOString();
+      const workflow = {
+        submittedAt: date,
+        submittedBy: user.role === 'QC' ? user.name : old?.workflow.submittedBy,
+        review: { result: 'Pending review', date },
+        planId: fields.planId,
+      };
+      await db.query('UPDATE records SET workflow=$1 WHERE id=$2', [workflow, row.id]);
+    }
+    if (key === 'qcPlans' && old) await db.query("UPDATE records SET workflow='{}' WHERE id=$1", [id]);
     if (data.assignees !== undefined) {
       check(
         key === 'orders' && ['Management', 'Merchandising Manager'].includes(user.role),
@@ -142,6 +205,21 @@ export async function save(user, def, id, body) {
       }
     }
     await audit(db, user, old ? 'update' : 'create', key, row.id, row.version, changes);
+    if (key === 'enquiries' && status === 'Confirmed' && old?.status !== 'Confirmed') {
+      const linked = await one(
+        db,
+        "SELECT id FROM records WHERE module='orders' AND NOT archived AND fields->>'Enquiry reference'=$1",
+        [row.id],
+      );
+      if (!linked) {
+        const orderDef = definition({ role: 'Management' }, 'orders');
+        const values = Object.fromEntries(
+          orderDef.fields.filter((k) => Object.hasOwn(fields, k)).map((k) => [k, fields[k]]),
+        );
+        values['Enquiry reference'] = row.id;
+        await save(user, orderDef, null, { values, status: 'Sampling', due: due ?? null }, db);
+      }
+    }
     return project(row, def);
   });
 }
