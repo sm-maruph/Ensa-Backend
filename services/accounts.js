@@ -1,0 +1,89 @@
+import { randomBytes } from 'node:crypto';
+import { pool, tx, one } from '../config/db.js';
+import { check } from '../helpers/error.js';
+import { digest, hash, verify } from '../helpers/password.js';
+import { audit } from '../models/audit.js';
+import { account, login } from '../validators/input.js';
+import { admin } from '../config/modules.js';
+const columns = 'id,email,name,role,buyer,active';
+export async function createUser(actor, body) {
+  const data = account.parse(body);
+  const secret = await hash(data.password);
+  return tx(async (c) => {
+    if (!actor) {
+      await c.query('SELECT pg_advisory_xact_lock(1748302)');
+      check(
+        data.role === admin && !(await one(c, 'SELECT 1 FROM accounts LIMIT 1')),
+        409,
+        'ALREADY_INITIALIZED',
+      );
+    } else check(actor.role === admin, 403, 'FORBIDDEN');
+    const row = await one(
+      c,
+      'INSERT INTO accounts(email,name,role,buyer,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING ' +
+        columns,
+      [data.email, data.name, data.role, data.buyer ?? null, secret],
+    );
+    await audit(c, actor ?? row, 'create', 'users', row.id);
+    return row;
+  });
+}
+export async function signIn(body) {
+  const data = login.parse(body);
+  const row = await one(
+    pool,
+    'SELECT ' + columns + ',password_hash FROM accounts WHERE email=$1 AND active',
+    [data.email],
+  );
+  check(await verify(data.password, row?.password_hash), 401, 'INVALID_LOGIN');
+  const token = randomBytes(32).toString('hex');
+  return tx(async (c) => {
+    const current = await one(
+      c,
+      'SELECT ' + columns + ' FROM accounts WHERE id=$1 AND active AND password_hash=$2 FOR UPDATE',
+      [row.id, row.password_hash],
+    );
+    check(current, 401, 'INVALID_LOGIN');
+    await c.query(
+      'DELETE FROM sessions WHERE expires<=now() OR digest IN (SELECT digest FROM sessions WHERE account=$1 ORDER BY expires DESC OFFSET 4)',
+      [row.id],
+    );
+    const { expires } = await one(
+      c,
+      "INSERT INTO sessions(digest,account,expires) VALUES($1,$2,now()+interval '8 hours') RETURNING expires",
+      [digest(token), row.id],
+    );
+    await audit(c, current, 'login', 'users', row.id);
+    return { token, expires, user: current };
+  });
+}
+export async function changePassword(user, oldPassword, newPassword) {
+  const row = await one(pool, 'SELECT password_hash FROM accounts WHERE id=$1', [user.id]);
+  check(await verify(oldPassword, row.password_hash), 401, 'INVALID_LOGIN');
+  const secret = await hash(newPassword);
+  return tx(async (c) => {
+    check(
+      await one(
+        c,
+        'UPDATE accounts SET password_hash=$1 WHERE id=$2 AND password_hash=$3 RETURNING id',
+        [secret, user.id, row.password_hash],
+      ),
+      409,
+      'CONFLICT',
+    );
+    await c.query('DELETE FROM sessions WHERE account=$1', [user.id]);
+    await audit(c, user, 'password_changed', 'users', user.id);
+    return { loginRequired: true };
+  });
+}
+export async function setActive(actor, id, active) {
+  check(actor.id !== id, 409, 'SELF_CHANGE');
+  return tx(async (c) => {
+    const row = check(
+      await one(c, 'UPDATE accounts SET active=$2 WHERE id=$1 RETURNING ' + columns, [id, active]),
+    );
+    if (!active) await c.query('DELETE FROM sessions WHERE account=$1', [id]);
+    await audit(c, actor, active ? 'enable' : 'disable', 'users', id);
+    return row;
+  });
+}

@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+for (const key of ['DATABASE_URL', 'MIGRATION_DATABASE_URL']) {
+  const url = new URL(process.env[key]);
+  assert.equal(url.host, '127.0.0.1:55438');
+  assert.equal(url.pathname, '/ensa_dev');
+  url.pathname = '/ensa_test';
+  process.env[key] = url.toString();
+}
+process.env.NODE_ENV = 'test';
+await import('../scripts/migrate.js');
+const { pool } = await import('../config/db.js');
+const { createUser } = await import('../services/accounts.js');
+const { default: app } = await import('../app.js');
+const { default: pg } = await import('pg');
+const c = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+await c.connect();
+assert.equal((await c.query('select current_database() as db')).rows[0].db, 'ensa_test');
+await c.query('TRUNCATE ensa.accounts CASCADE');
+await c.end();
+const server = app.listen(0, '127.0.0.1');
+await new Promise((resolve) => server.once('listening', resolve));
+const password = randomUUID();
+const api = async (path, token, body, status = 200, method = body ? 'POST' : 'GET') => {
+  const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/v1' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const result = await res.json();
+  assert.equal(res.status, status, path + ': ' + JSON.stringify(result.error));
+  assert.ok(result.requestId);
+  return result.data;
+};
+const login = (email, pw = password) => api('/auth/login', null, { email, password: pw });
+test('ENSA PostgreSQL API', async (t) => {
+  t.after(async () => {
+    server.close();
+    await pool.end();
+  });
+  const email = 'root@example.com';
+  await createUser(null, { name: 'Root', email, password, role: 'User Administrator' });
+  const { token: admin } = await login(email);
+  const tokens = {},
+    accounts = {};
+  await t.test('authentication, admin provisioning and denies', async () => {
+    await api('/me', null, null, 401);
+    await api('/auth/login', null, { email, password: 'wrong' }, 401);
+    for (const [i, role] of [
+      'Management',
+      'Buyer',
+      'QC',
+      'Merchandising Manager',
+      'Commercial',
+      'Accounts',
+      'Marketing',
+    ].entries()) {
+      const email = 'staff' + i + '@example.com';
+      accounts[role] = await api(
+        '/users',
+        admin,
+        { email, name: role, role, password, buyer: role === 'Buyer' ? 'A' : undefined },
+        201,
+      );
+      tokens[role] = (await login(email)).token;
+    }
+    await api('/users', tokens.Buyer, null, 403);
+    await api('/records/users', admin, null, 403);
+    await api('/records/orders', admin, null, 403);
+    await api('/records/constructor', tokens.Management, null, 403);
+    assert.equal((await api('/me', tokens.Management)).access.orders, 'edit');
+  });
+  const { Management: m, Buyer: b, QC: q } = tokens;
+  const orders = '/records/orders',
+    portal = '/records/portal';
+  const values = { Buyer: 'A', Style: 'Shirt', Remarks: 'internal-only' };
+  const row = await api(
+    orders,
+    m,
+    { values, assignees: [accounts.QC.id], due: new Date().toISOString().slice(0, 10) },
+    201,
+  );
+  const other = await api(orders, m, { values: { Buyer: 'B', Style: 'Jeans' } }, 201);
+  const path = orders + '/' + row.id;
+  await t.test('buyer masks, hidden search, assignment checks, deadlines and dashboards', async () => {
+    assert.equal((await api(portal, b)).items.length, 1);
+    assert.equal((await api(portal, b)).items[0].values.Remarks, undefined);
+    assert.equal((await api(portal + '?q=internal-only', b)).items.length, 0);
+    await api(portal + '/' + other.id, b, null, 404);
+    await api(orders, b, null, 403);
+    await api(portal, b, { values }, 403);
+    assert.equal((await api(orders, q)).items.length, 1);
+    assert.equal((await api('/dashboard', b)).portal.total, 1);
+    assert.equal((await api('/notifications', b)).items.length, 1);
+    await api('/notifications/portal/' + row.id + '/read', b, {}, 200, 'PATCH');
+    assert.equal((await api('/notifications', b)).items[0].seen, true);
+    assert.equal((await api('/notifications', m)).items[0].seen, false);
+    assert.equal((await api(orders + '?limit=1', m)).hasMore, true);
+    await api('/records/production', q, { values: { Style: 'abc', 'Order reference': other.id } }, 404);
+    await api('/records/production', q, { values: { Style: 'abc', 'Order reference': row.id } }, 201);
+  });
+  await t.test('validation, optimistic updates and rollback', async () => {
+    await api(orders, m, { values: { ...values, x: 1 } }, 422);
+    await api(orders, m, { values, due: '2026-02-31' }, 422);
+    await api(orders, m, { values, assignees: [accounts.Buyer.id] }, 422);
+    assert.equal((await api(orders, m)).items.length, 2);
+    await api(path, m, { version: 1, status: 'Sampling' }, 200, 'PATCH');
+    await api(path, m, { version: 1, status: 'Delivered' }, 409, 'PATCH');
+    assert.equal((await api(path, m)).status, 'Sampling');
+    assert.equal(
+      (await api('/activity', m)).some((e) => e.target === row.id),
+      true,
+    );
+    await api(path, m, { version: 2 }, 409, 'DELETE');
+  });
+  await t.test('private notes, buyer replies and staff messaging', async () => {
+    await api(path + '/comments', m, { message: 'Private' }, 201);
+    await api(portal + '/' + row.id + '/comments', b, { message: 'Buyer' }, 201);
+    assert.equal((await api(portal + '/' + row.id, b)).comments.length, 1);
+    assert.equal((await api(path, m)).comments.length, 2);
+    await api('/messages', m, { recipient: accounts.QC.id, message: 'Hello' }, 201);
+    assert.equal((await api('/messages', q)).length, 1);
+    assert.equal((await api('/messages', tokens.Marketing)).length, 0);
+    await api('/messages', b, null, 403);
+  });
+  await t.test('shipment and quotation history, PO and payment controls', async () => {
+    await api(path, m, { version: 2, due: null }, 422, 'PATCH');
+    await api(path, m, { version: 2, due: null, reason: 'Replan', remarks: 'New PO' }, 200, 'PATCH');
+    assert.equal((await api(path, m)).shipmentRevisions.length, 1);
+    await api(path, m, { version: 3, values: { Buyer: 'B' } }, 409, 'PATCH');
+    const enq = await api(
+      '/records/enquiries',
+      tokens.Marketing,
+      { values: { Style: 'T', Buyer: 'A', 'Price proposal': '2' } },
+      201,
+    );
+    assert.equal((await api('/records/enquiries/' + enq.id, tokens.Marketing)).quotes.length, 1);
+    const com = await api(
+      '/records/commercial',
+      tokens.Commercial,
+      { values: { Style: 'T', 'PO number': '1', 'Factory total': '980' } },
+      201,
+    );
+    const uri = '/records/commercial/' + com.id;
+    assert.equal((await api(uri, tokens.Accounts)).values['Factory total'], undefined);
+    await api(uri, tokens.Accounts, { version: 1, status: 'Paid' }, 422, 'PATCH');
+    await api(
+      uri,
+      tokens.Accounts,
+      { version: 1, status: 'Paid', values: { 'Payment received': '2026-12-01' } },
+      200,
+      'PATCH',
+    );
+  });
+  await t.test('file uploads, downloads and buyer isolation', async () => {
+    const base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
+    const body = Buffer.from('%PDF-1.5 test');
+    const upload = await fetch(base + path + '/files', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + m, 'Content-Type': 'application/pdf' },
+      body,
+    });
+    assert.equal(upload.status, 201);
+    const file = '/files/' + (await upload.json()).data.id;
+    const download = await fetch(base + path + file, { headers: { Authorization: 'Bearer ' + m } });
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), body);
+    await api(portal + '/' + row.id + file, b, null, 403);
+  });
+  await t.test('every role can load its catalog, dashboard and authorized lists', async () => {
+    const { access, definition } = await import('../config/modules.js');
+    const { dashboard, alerts } = await import('../services/workspace.js');
+    const { list } = await import('../models/records.js');
+    for (const role of Object.keys(access)) {
+      const user = { id: accounts.QC.id, buyer: 'A', role };
+      await dashboard(user);
+      await alerts(user, { limit: 10, offset: 0 });
+      for (const key of Object.keys(access[role])) {
+        if (['users', 'activity'].includes(key)) continue;
+        await list(user, definition(user, key), { limit: 10, offset: 0, q: 'test' });
+      }
+    }
+  });
+  await t.test('disable revokes session, logout, least privilege', async () => {
+    await api('/users/' + accounts.Buyer.id, admin, { active: false }, 200, 'PATCH');
+    await api('/me', b, null, 401);
+    await api('/auth/logout', q, {});
+    await api('/me', q, null, 401);
+    await assert.rejects(pool.query('DELETE FROM events'), { code: '42501' });
+    await assert.rejects(pool.query('CREATE TABLE ensa.forbidden(id int)'), { code: '42501' });
+  });
+});

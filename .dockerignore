@@ -1,0 +1,15 @@
+**
+!package*.json
+!server.js
+!app.js
+!config/**
+!controllers/**
+!db/**
+!helpers/**
+!middleware/**
+!models/**
+!routes/**
+!services/**
+!validators/**
+!scripts/admin.js
+!scripts/migrate.js

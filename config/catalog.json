@@ -1,0 +1,1219 @@
+{
+  "catalog": {
+    "fabrics": {
+      "title": "Fabric development",
+      "singular": "fabric development",
+      "prefix": "FAB",
+      "icon": {},
+      "fields": [
+        "Style",
+        "Style number",
+        "Buyer",
+        "Enquiry reference",
+        "Order reference",
+        "Season",
+        "Quantity",
+        "Unit",
+        "Fabric developer",
+        "Swatch notes",
+        "Quality",
+        "Remarks"
+      ],
+      "statuses": [
+        "In progress",
+        "Rejected",
+        "Received"
+      ],
+      "due": "Target receipt date"
+    },
+    "enquiries": {
+      "title": "Marketing & R&D",
+      "singular": "enquiry",
+      "prefix": "ENQ",
+      "icon": {},
+      "fields": [
+        "Style",
+        "Style number",
+        "Buyer",
+        "Season",
+        "License type",
+        "License details",
+        "Enquiry date",
+        "Enquiry time",
+        "Overseas office",
+        "Country",
+        "Contact person",
+        "Email",
+        "Email reference",
+        "Email subject",
+        "Quantity",
+        "Unit",
+        "Buyer target price",
+        "Currency",
+        "Price proposal",
+        "Fabric developer",
+        "Swatch received",
+        "Swatch notes",
+        "Sample development",
+        "Expected sample date",
+        "Sample comments",
+        "Revised sample date",
+        "PO number",
+        "PO date",
+        "Dispatch date",
+        "Dispatch quantity",
+        "DHL tracking",
+        "Receipt date",
+        "Buyer comments",
+        "Remarks"
+      ],
+      "statuses": [
+        "New",
+        "Quoting",
+        "Development",
+        "Confirmed"
+      ],
+      "due": "Estimated shipment date"
+    },
+    "engagements": {
+      "title": "Buyer visits & meetings",
+      "singular": "engagement",
+      "prefix": "ENG",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Buyer",
+        "Order reference",
+        "Engagement type",
+        "Country",
+        "Guest list",
+        "Guest count",
+        "Remarks"
+      ],
+      "statuses": [
+        "Planned",
+        "Confirmed",
+        "Completed",
+        "Cancelled"
+      ],
+      "due": "Tentative visit date"
+    },
+    "buyers": {
+      "title": "Buyer directory",
+      "singular": "buyer",
+      "prefix": "BUY",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Country",
+        "Product",
+        "ENSA services",
+        "License type",
+        "Product contact",
+        "Email"
+      ],
+      "statuses": [
+        "Active",
+        "Onboarding",
+        "Inactive"
+      ],
+      "due": "Target date"
+    },
+    "factories": {
+      "title": "Factories & audits",
+      "singular": "factory",
+      "prefix": "FAC",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Location",
+        "Gate GPS",
+        "Contact",
+        "Audit date",
+        "Certificates",
+        "Certificate expiry date",
+        "Remarks"
+      ],
+      "statuses": [
+        "Active",
+        "Onboarding",
+        "Inactive"
+      ],
+      "due": "Target date"
+    },
+    "orders": {
+      "title": "Orders",
+      "singular": "order",
+      "prefix": "ORD",
+      "icon": {},
+      "fields": [
+        "Style",
+        "Style number",
+        "Buyer",
+        "Quantity",
+        "Enquiry reference",
+        "Merchandiser",
+        "QC officer",
+        "PO number",
+        "PO date",
+        "PI number",
+        "PI date",
+        "FOB / CM",
+        "Factory",
+        "Fabric developer",
+        "Sample development",
+        "Swatch received",
+        "DHL tracking",
+        "Dispatch date",
+        "Receipt date",
+        "Buyer remarks",
+        "Remarks"
+      ],
+      "statuses": [
+        "In production",
+        "Sampling",
+        "Ready to ship",
+        "Shipped",
+        "Delivered"
+      ],
+      "due": "Estimated shipment date"
+    },
+    "samples": {
+      "title": "Samples",
+      "singular": "sample",
+      "prefix": "SMP",
+      "icon": {},
+      "fields": [
+        "Style",
+        "Style number",
+        "Buyer",
+        "Order reference",
+        "Enquiry reference",
+        "Sample type",
+        "Quantity",
+        "Factory",
+        "Fabric developer",
+        "Expected sample date",
+        "Submission date",
+        "Dispatch date",
+        "DHL tracking",
+        "Receipt date",
+        "Approval date",
+        "Feedback",
+        "Revision",
+        "Remarks"
+      ],
+      "statuses": [
+        "Pending",
+        "Submitted",
+        "Approved",
+        "Revision required"
+      ],
+      "due": "Buyer deadline"
+    },
+    "production": {
+      "title": "Daily production",
+      "singular": "update",
+      "prefix": "PRD",
+      "icon": {},
+      "fields": [
+        "Style",
+        "Style number",
+        "Buyer",
+        "Order reference",
+        "PO number",
+        "Order quantity",
+        "Shipment date",
+        "Color",
+        "Size",
+        "Factory",
+        "Daily quantity",
+        "Production stage",
+        "Inspection type",
+        "Inspected quantity",
+        "Defects",
+        "Major defects",
+        "Minor defects",
+        "Critical defects",
+        "AQL result",
+        "Offered quantity",
+        "Measurement and workmanship",
+        "Fabric and trims",
+        "Packing, labeling and cartons",
+        "Inspection result",
+        "Remarks",
+        "Fabric quality",
+        "GSM",
+        "Lab dip",
+        "Trims approval",
+        "Materials received"
+      ],
+      "statuses": [
+        "Planned",
+        "In production",
+        "Completed"
+      ],
+      "due": "Production date"
+    },
+    "materials": {
+      "title": "Materials & suppliers",
+      "singular": "material check",
+      "prefix": "MAT",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Order reference",
+        "Style",
+        "Style number",
+        "Buyer",
+        "Material type",
+        "Quantity",
+        "Unit",
+        "Department",
+        "Supplier",
+        "Fabric quality",
+        "GSM",
+        "Lab dip",
+        "Trims approval",
+        "Accessories approval",
+        "Materials received",
+        "PO on time",
+        "S/C on time",
+        "Booking on time",
+        "Fabrication on time",
+        "T/P on time",
+        "Trim details on time",
+        "Remarks"
+      ],
+      "statuses": [
+        "Pending",
+        "In progress",
+        "Completed"
+      ],
+      "due": "Target date"
+    },
+    "commercial": {
+      "title": "Commercial",
+      "singular": "entry",
+      "prefix": "COM",
+      "icon": {},
+      "fields": [
+        "Style",
+        "Style number",
+        "Buyer",
+        "Order reference",
+        "LC number",
+        "LC opening date",
+        "PO number",
+        "Item name",
+        "Quantity",
+        "Currency",
+        "Buyer unit price",
+        "Buyer total",
+        "Factory unit price",
+        "Factory total",
+        "Ensa commission",
+        "Buyer shipment date",
+        "Factory shipment date",
+        "LC received",
+        "LC transfer 720",
+        "Booking submitted",
+        "Goods shipped",
+        "Documents sent to buyer",
+        "Bank documents received",
+        "Bank documents sent",
+        "Bank bill number",
+        "Courier number",
+        "Payment received"
+      ],
+      "statuses": [
+        "Pending",
+        "Documents sent",
+        "Awaiting payment",
+        "Paid"
+      ],
+      "due": "Maturity date"
+    },
+    "reception": {
+      "title": "Parcels & dispatch",
+      "singular": "parcel",
+      "prefix": "REC",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Order reference",
+        "Record type",
+        "Company",
+        "Phone",
+        "Buyer",
+        "Parcel origin",
+        "Sender",
+        "Recipient",
+        "Responsible person",
+        "Quantity",
+        "Weight",
+        "Department confirmation",
+        "Dispatch approval",
+        "Handover",
+        "Courier number",
+        "Remarks"
+      ],
+      "statuses": [
+        "Pending",
+        "Received",
+        "Handed over",
+        "Dispatched",
+        "Delivered"
+      ],
+      "due": "Expected delivery"
+    },
+    "visitors": {
+      "title": "Visitor register",
+      "singular": "visit",
+      "prefix": "VIS",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Order reference",
+        "Company",
+        "Phone",
+        "Purpose",
+        "Host",
+        "Entry time",
+        "Exit time",
+        "Remarks"
+      ],
+      "statuses": [
+        "Checked in",
+        "Checked out"
+      ],
+      "due": "Visit date"
+    },
+    "movements": {
+      "title": "Employee movements",
+      "singular": "movement",
+      "prefix": "MOV",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Order reference",
+        "Employee ID",
+        "Exit time",
+        "Entry time",
+        "Return verified",
+        "Remarks"
+      ],
+      "statuses": [
+        "Checked out",
+        "Checked in"
+      ],
+      "due": "Movement date"
+    },
+    "decisions": {
+      "title": "Management decisions",
+      "singular": "decision",
+      "prefix": "DEC",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Order reference",
+        "Decision type",
+        "Related reference",
+        "Primary approver",
+        "Delegate",
+        "Delegation start",
+        "Delegation end",
+        "Priority",
+        "Remarks"
+      ],
+      "statuses": [
+        "Pending",
+        "Approved",
+        "Declined"
+      ],
+      "due": "Target date"
+    },
+    "employees": {
+      "title": "Employee list",
+      "singular": "employee",
+      "prefix": "EMP",
+      "icon": {},
+      "fields": [
+        "Employee ID",
+        "Name",
+        "DOB",
+        "Email",
+        "Designation",
+        "Mobile (personal)",
+        "Mobile (corporate)",
+        "Joining date",
+        "NID",
+        "Leave job date",
+        "Blood group",
+        "IP phone number"
+      ],
+      "statuses": [
+        "Active",
+        "Inactive"
+      ],
+      "due": "Target date"
+    },
+    "users": {
+      "title": "Users & roles",
+      "singular": "user",
+      "prefix": "USR",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Email",
+        "Role",
+        "Assigned buyer"
+      ],
+      "statuses": [
+        "Active",
+        "Inactive"
+      ],
+      "due": "Target date"
+    },
+    "rules": {
+      "title": "Notification rules",
+      "singular": "rule",
+      "prefix": "RUL",
+      "icon": {},
+      "fields": [
+        "Name",
+        "Response window hours",
+        "Remarks"
+      ],
+      "statuses": [
+        "Active",
+        "Inactive"
+      ],
+      "due": "Target date"
+    },
+    "portal": {
+      "title": "Buyer orders",
+      "icon": {}
+    },
+    "portalSamples": {
+      "title": "Development samples",
+      "icon": {}
+    },
+    "activity": {
+      "title": "Activity history",
+      "icon": {}
+    }
+  },
+  "access": {
+    "Management": {
+      "orders": "edit",
+      "enquiries": "view",
+      "fabrics": "view",
+      "engagements": "view",
+      "samples": "comment",
+      "production": "view",
+      "materials": "view",
+      "commercial": "view",
+      "reception": "edit",
+      "visitors": "view",
+      "movements": "view",
+      "buyers": "view",
+      "factories": "view",
+      "decisions": "edit",
+      "activity": "view",
+      "attendance": "view",
+      "qcSummary": "view"
+    },
+    "Executive Director": {
+      "decisions": "edit",
+      "orders": "comment",
+      "samples": "comment",
+      "production": "view",
+      "commercial": "view",
+      "reception": "edit",
+      "visitors": "view",
+      "movements": "view",
+      "enquiries": "view",
+      "fabrics": "view",
+      "activity": "view",
+      "attendance": "view",
+      "qcSummary": "view"
+    },
+    "Marketing": {
+      "enquiries": "edit",
+      "engagements": "edit",
+      "buyers": "edit",
+      "factories": "edit",
+      "samples": "edit",
+      "portal": "comment"
+    },
+    "R&D": {
+      "orders": "edit",
+      "enquiries": "edit",
+      "fabrics": "edit",
+      "samples": "edit",
+      "factories": "edit"
+    },
+    "Merchandising": {
+      "orders": "edit",
+      "samples": "edit",
+      "materials": "edit",
+      "production": "edit"
+    },
+    "Merchandising Manager": {
+      "orders": "edit",
+      "samples": "edit",
+      "materials": "edit",
+      "production": "edit",
+      "reception": "edit"
+    },
+    "Commercial": {
+      "commercial": "edit",
+      "orders": "comment",
+      "buyers": "view"
+    },
+    "Accounts": {
+      "commercial": "edit"
+    },
+    "Reception": {
+      "visitors": "edit",
+      "movements": "edit",
+      "reception": "edit"
+    },
+    "Administration": {
+      "visitors": "view",
+      "movements": "view",
+      "activity": "view"
+    },
+    "QC Manager": {
+      "orders": "view",
+      "production": "edit",
+      "buyers": "view",
+      "factories": "view",
+      "qcSummary": "view"
+    },
+    "QC": {
+      "orders": "comment",
+      "production": "edit",
+      "samples": "comment",
+      "factoryVisits": "edit"
+    },
+    "Buyer": {
+      "portal": "comment",
+      "portalSamples": "comment"
+    },
+    "User Administrator": {
+      "users": "edit",
+      "employees": "edit",
+      "rules": "edit",
+      "activity": "view"
+    }
+  },
+  "masks": {
+    "Management": {
+      "activity": []
+    },
+    "Executive Director": {
+      "activity": []
+    },
+    "Marketing": {
+      "portal": [
+        "Style",
+        "Style number",
+        "Enquiry reference",
+        "Buyer",
+        "Quantity",
+        "Swatch received",
+        "Fabric developer",
+        "Factory",
+        "Sample development",
+        "PO date",
+        "DHL tracking",
+        "Dispatch date",
+        "Receipt date",
+        "Buyer remarks"
+      ]
+    },
+    "R&D": {},
+    "Merchandising": {},
+    "Merchandising Manager": {},
+    "Commercial": {},
+    "Accounts": {
+      "commercial": [
+        "Style",
+        "Order reference",
+        "LC number",
+        "LC opening date",
+        "Buyer",
+        "PO number",
+        "Item name",
+        "Quantity",
+        "Currency",
+        "Buyer unit price",
+        "Buyer total",
+        "Bank bill number",
+        "Payment received",
+        "Remarks"
+      ]
+    },
+    "Reception": {},
+    "Administration": {
+      "activity": []
+    },
+    "QC Manager": {
+      "orders": [
+        "Buyer",
+        "Style",
+        "Style number",
+        "Quantity",
+        "PO number",
+        "PO date",
+        "Factory",
+        "QC officer",
+        "Merchandiser",
+        "Sample development",
+        "Swatch received",
+        "Dispatch date",
+        "Receipt date",
+        "DHL tracking",
+        "Buyer remarks"
+      ],
+      "buyers": [
+        "Name",
+        "Country",
+        "Product",
+        "Product contact",
+        "Email"
+      ],
+      "factories": [
+        "Name",
+        "Location",
+        "Gate GPS",
+        "Contact",
+        "Audit date",
+        "Certificates",
+        "Certificate expiry date"
+      ]
+    },
+    "QC": {},
+    "Buyer": {
+      "portal": [
+        "Style",
+        "Style number",
+        "Enquiry reference",
+        "Buyer",
+        "Quantity",
+        "Swatch received",
+        "Fabric developer",
+        "Factory",
+        "Sample development",
+        "PO date",
+        "DHL tracking",
+        "Dispatch date",
+        "Receipt date",
+        "Buyer remarks"
+      ],
+      "portalSamples": [
+        "Style",
+        "Buyer",
+        "Sample type",
+        "Submission date",
+        "Approval date",
+        "Feedback",
+        "Revision"
+      ]
+    },
+    "User Administrator": {
+      "activity": []
+    }
+  },
+  "metrics": {
+    "Management": [
+      [
+        "Active orders",
+        "orders",
+        "Sampling|In production|Ready to ship"
+      ],
+      [
+        "Open enquiries",
+        "enquiries",
+        "New|Quoting|Development"
+      ],
+      [
+        "Pending decisions",
+        "decisions",
+        "Pending"
+      ],
+      [
+        "Due in next 30 days",
+        "deadlines"
+      ]
+    ],
+    "Executive Director": [
+      [
+        "Pending decisions",
+        "decisions",
+        "Pending"
+      ],
+      [
+        "Active orders",
+        "orders",
+        "In production|Sampling|Ready to ship"
+      ],
+      [
+        "Production updates",
+        "production"
+      ],
+      [
+        "Open enquiries",
+        "enquiries",
+        "New|Quoting|Development"
+      ]
+    ],
+    "Marketing": [
+      [
+        "New enquiries",
+        "enquiries",
+        "New"
+      ],
+      [
+        "Quotations underway",
+        "enquiries",
+        "Quoting"
+      ],
+      [
+        "In development",
+        "enquiries",
+        "Development"
+      ],
+      [
+        "Buyer engagements",
+        "engagements"
+      ]
+    ],
+    "R&D": [
+      [
+        "Shared orders",
+        "orders"
+      ],
+      [
+        "In development",
+        "enquiries",
+        "Development"
+      ],
+      [
+        "Samples awaiting action",
+        "samples",
+        "Pending|Revision required"
+      ],
+      [
+        "Factories",
+        "factories"
+      ]
+    ],
+    "Merchandising": [
+      [
+        "My orders",
+        "orders"
+      ],
+      [
+        "Samples to follow up",
+        "samples",
+        "Pending|Submitted|Revision required"
+      ],
+      [
+        "Materials pending",
+        "materials",
+        "Pending|In progress"
+      ],
+      [
+        "Production updates",
+        "production"
+      ]
+    ],
+    "Merchandising Manager": [
+      [
+        "Open orders",
+        "orders",
+        "In production|Sampling|Ready to ship"
+      ],
+      [
+        "Samples to review",
+        "samples",
+        "Submitted"
+      ],
+      [
+        "Dispatch queue",
+        "reception",
+        "Pending"
+      ],
+      [
+        "Production updates",
+        "production"
+      ]
+    ],
+    "Commercial": [
+      [
+        "Commercial entries",
+        "commercial"
+      ],
+      [
+        "LC & document queue",
+        "commercial",
+        "Pending|Documents sent"
+      ],
+      [
+        "Awaiting payment",
+        "commercial",
+        "Awaiting payment"
+      ],
+      [
+        "Payments received",
+        "commercial",
+        "Paid"
+      ]
+    ],
+    "Accounts": [
+      [
+        "Awaiting payment",
+        "commercial",
+        "Awaiting payment"
+      ],
+      [
+        "Payments received",
+        "commercial",
+        "Paid"
+      ],
+      [
+        "Commercial register",
+        "commercial"
+      ]
+    ],
+    "Reception": [
+      [
+        "Visitors on site",
+        "visitors",
+        "Checked in"
+      ],
+      [
+        "Employees out",
+        "movements",
+        "Checked out"
+      ],
+      [
+        "Parcels awaiting action",
+        "reception",
+        "Pending|Received"
+      ],
+      [
+        "Dispatched parcels",
+        "reception",
+        "Dispatched"
+      ]
+    ],
+    "Administration": [
+      [
+        "Visitors on site",
+        "visitors",
+        "Checked in"
+      ],
+      [
+        "Employees out",
+        "movements",
+        "Checked out"
+      ],
+      [
+        "Completed visits",
+        "visitors",
+        "Checked out"
+      ]
+    ],
+    "QC Manager": [
+      [
+        "Orders",
+        "orders"
+      ],
+      [
+        "Inspection reports",
+        "production"
+      ]
+    ],
+    "QC": [
+      [
+        "Production underway",
+        "production",
+        "In production"
+      ],
+      [
+        "Completed updates",
+        "production",
+        "Completed"
+      ],
+      [
+        "Samples submitted",
+        "samples",
+        "Submitted"
+      ]
+    ],
+    "Buyer": [
+      [
+        "My orders",
+        "portal"
+      ],
+      [
+        "In production",
+        "portal",
+        "In production"
+      ],
+      [
+        "Shipped or delivered",
+        "portal",
+        "Shipped|Delivered"
+      ],
+      [
+        "Development samples",
+        "portalSamples"
+      ]
+    ],
+    "User Administrator": [
+      [
+        "Employees",
+        "employees"
+      ],
+      [
+        "Active users",
+        "users",
+        "Active"
+      ],
+      [
+        "Inactive users",
+        "users",
+        "Inactive"
+      ],
+      [
+        "Active rules",
+        "rules",
+        "Active"
+      ]
+    ]
+  },
+  "optionFields": {
+    "Inspection type": [
+      "Pre-production",
+      "In Line",
+      "During production",
+      "Midline",
+      "Pre Final",
+      "Final",
+      "Shipment",
+      "Re-inspection"
+    ],
+    "AQL result": [
+      "Pass",
+      "Fail"
+    ],
+    "Inspection result": [
+      "Pending",
+      "Passed",
+      "Rework required",
+      "Failed"
+    ],
+    "Material type": [
+      "Fabric",
+      "Button",
+      "Zipper",
+      "Thread",
+      "Label",
+      "Packaging",
+      "Other"
+    ],
+    "Sample type": [
+      "Fit",
+      "PP",
+      "Shipping",
+      "Online",
+      "Photoshoot",
+      "Test",
+      "Development"
+    ],
+    "Record type": [
+      "Incoming parcel",
+      "Outgoing parcel"
+    ],
+    "Parcel origin": [
+      "Local",
+      "International"
+    ],
+    "FOB / CM": [
+      "FOB",
+      "CM"
+    ],
+    "License type": [
+      "Licensed",
+      "Non-licensed"
+    ],
+    "Engagement type": [
+      "Meeting",
+      "Visit",
+      "Business trip"
+    ],
+    "Production stage": [
+      "Fit submission",
+      "Print or embroidery",
+      "PP submission",
+      "Production start",
+      "Bulk production",
+      "Packing",
+      "Shipment"
+    ],
+    "Decision type": [
+      "Financial decision",
+      "Booking",
+      "Leave approval",
+      "Critical issue"
+    ],
+    "Priority": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "LC received": [
+      "Yes",
+      "No"
+    ],
+    "LC transfer 720": [
+      "Yes",
+      "No"
+    ],
+    "Booking submitted": [
+      "Yes",
+      "No"
+    ],
+    "Goods shipped": [
+      "Yes",
+      "No"
+    ],
+    "Documents sent to buyer": [
+      "Yes",
+      "No"
+    ],
+    "Bank documents received": [
+      "Yes",
+      "No"
+    ],
+    "Bank documents sent": [
+      "Yes",
+      "No"
+    ],
+    "Lab dip": [
+      "Yes",
+      "No"
+    ],
+    "Trims approval": [
+      "Yes",
+      "No"
+    ],
+    "Accessories approval": [
+      "Yes",
+      "No"
+    ],
+    "Materials received": [
+      "Yes",
+      "No"
+    ],
+    "PO on time": [
+      "Yes",
+      "No"
+    ],
+    "S/C on time": [
+      "Yes",
+      "No"
+    ],
+    "Booking on time": [
+      "Yes",
+      "No"
+    ],
+    "Fabrication on time": [
+      "Yes",
+      "No"
+    ],
+    "T/P on time": [
+      "Yes",
+      "No"
+    ],
+    "Trim details on time": [
+      "Yes",
+      "No"
+    ],
+    "Return verified": [
+      "Yes",
+      "No"
+    ],
+    "Department confirmation": [
+      "Yes",
+      "No"
+    ],
+    "Dispatch approval": [
+      "Yes",
+      "No"
+    ]
+  },
+  "entryPoints": {
+    "orders": [
+      "New order",
+      "Issue pro forma invoice"
+    ],
+    "enquiries": [
+      "New enquiry",
+      "Record price proposal",
+      "Update shipment estimate"
+    ],
+    "engagements": [
+      "Schedule buyer visit"
+    ],
+    "samples": [
+      "Register sample",
+      "Record sample approval"
+    ],
+    "production": [
+      "Log daily production"
+    ],
+    "materials": [
+      "Check material readiness"
+    ],
+    "commercial": [
+      "New commercial entry",
+      "Record payment receipt"
+    ],
+    "visitors": [
+      "Register visitor",
+      "Record visitor exit"
+    ],
+    "movements": [
+      "Record check-out",
+      "Verify employee return"
+    ],
+    "reception": [
+      "Register parcel",
+      "Request dispatch approval",
+      "Record handover"
+    ],
+    "buyers": [
+      "Onboard buyer"
+    ],
+    "factories": [
+      "Register factory",
+      "Record factory audit"
+    ],
+    "decisions": [
+      "Open management decision",
+      "Review decisions"
+    ],
+    "users": [
+      "Add user"
+    ],
+    "rules": [
+      "Configure comment escalation"
+    ]
+  }
+}
