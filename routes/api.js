@@ -1,3 +1,4 @@
+import { resolveMapLink } from '../services/mapPin.js';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authenticate, administrator, permit } from '../middleware/auth.js';
@@ -21,6 +22,7 @@ export const limiter = (limit, windowMs, skipSuccessfulRequests = false) =>
   });
 router.post('/auth/login', limiter(12, 60000, true), reply(users.login));
 router.use(authenticate);
+router.post('/map-pin', limiter(60, 60000), reply((r) => resolveMapLink(r.body?.code)));
 router.post('/auth/logout', reply(users.logout));
 router.post('/auth/password', limiter(6, 60000), reply(users.change));
 router.get(

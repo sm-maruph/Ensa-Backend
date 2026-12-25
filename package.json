@@ -7,7 +7,7 @@
     "dev": "node --env-file=.env --watch server.js",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "admin": "node --env-file-if-exists=.env scripts/admin.js",
-    "test": "node --env-file=.env --test test/client.js test/integration.js",
+    "test": "node --env-file=.env --test test/client.js test/mapPin.js test/integration.js",
     "db:init": "node scripts/local.mjs init",
     "db:start": "node scripts/local.mjs start",
     "db:stop": "node scripts/local.mjs stop"
