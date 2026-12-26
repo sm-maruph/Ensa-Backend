@@ -1,5 +1,5 @@
 import { pool, one } from '../config/db.js';
-import { modules, metrics, access, entryPoints, optionFields } from '../config/modules.js';
+import { admin, modules, metrics, access, entryPoints, optionFields } from '../config/modules.js';
 import { get, scope, summary, project } from '../models/records.js';
 import { check } from '../helpers/error.js';
 const registers = (user) => modules(user).filter((d) => d.prefix && d.key !== 'users');
@@ -21,7 +21,7 @@ export async function dashboard(user) {
 }
 export async function alerts(user, { limit, offset }) {
   const defs = registers(user);
-  if(!defs.length)return {items:[],hasMore:false};
+  if (!defs.length) return { items: [], hasMore: false };
   const args = [user.id];
   const sql = defs
     .map((def, i) => {
@@ -63,12 +63,18 @@ export async function markSeen(user, def, id) {
   );
   return { id, seen: true };
 }
-export async function activity(user, { limit, offset }) {
+export async function activity(user, { limit, offset }, target = null) {
   check((user.permissions ?? access[user.role]).activity, 403, 'FORBIDDEN');
   return (
     await pool.query(
-      'SELECT e.seq,e.action,e.role,e.target,e.module,e.at AS date,a.name AS actor FROM events e JOIN accounts a ON a.id=e.actor WHERE e.module=ANY($1::text[]) ORDER BY seq DESC LIMIT $2 OFFSET $3',
-      [modules(user).map((d) => d.module), limit, offset],
+      `SELECT e.seq,e.action,e.role,e.target,e.module,e.at AS date,a.name AS actor,a.id AS "actorId",
+        CASE WHEN e.module='users' THEN coalesce(u.name,p.name) END AS "targetName",
+        CASE WHEN $4 AND e.action IN ('delete_user','archive','enable','disable') THEN e.changes ELSE '[]'::jsonb END AS changes
+      FROM events e JOIN accounts a ON a.id=e.actor
+      LEFT JOIN accounts u ON e.module='users' AND u.id::text=e.target
+      LEFT JOIN role_profiles p ON e.module='users' AND p.id=e.target
+      WHERE ($4 OR e.module=ANY($1::text[])) AND ($5::text IS NULL OR e.target=$5) ORDER BY e.seq DESC LIMIT $2 OFFSET $3`,
+      [modules(user).map((d) => d.module), limit, offset, user.role === admin, target],
     )
   ).rows;
 }

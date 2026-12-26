@@ -96,6 +96,13 @@ export async function saveIndividual(actor, id, input) {
     const user = check(
       await one(db, 'SELECT role,access_revision FROM accounts WHERE id=$1 FOR UPDATE', [id]),
     );
+    check(
+      !(await one(db, "SELECT FROM events WHERE module='users' AND action='delete_user' AND target=$1", [
+        id.toLowerCase(),
+      ])),
+      404,
+      'NOT_FOUND',
+    );
     check(user.access_revision === data.revision, 409, 'VERSION_CONFLICT');
     const target = check(await one(db, 'SELECT base FROM role_profiles WHERE id=$1', [data.profile]));
     check(target.base === user.role, 400, 'INVALID_TEMPLATE');

@@ -49,7 +49,13 @@ router.patch(
 );
 router.get(
   '/activity',
-  reply((r) => workspace.activity(r.user, page.parse(r.query))),
+  reply((r) =>
+    workspace.activity(
+      r.user,
+      page.parse(r.query),
+      typeof r.query.target === 'string' ? r.query.target : null,
+    ),
+  ),
 );
 router.post('/users/:id/issue-password', administrator, limiter(10, 60000), reply(users.issue));
 router.get('/roles', administrator, reply(profiles));
@@ -71,6 +77,9 @@ router.patch(
 router.get('/users', administrator, reply(users.users));
 router.post('/users', administrator, reply(users.create, 201));
 router.post('/users/:id/temporary-password', administrator, limiter(20, 60000), reply(users.handoff));
+router.delete('/users/:id', administrator, reply(users.remove));
+router.get('/admin/records/:id', administrator, reply(records.previewRemoval));
+router.delete('/admin/records/:id', administrator, reply(records.remove));
 router.patch('/users/:id', administrator, reply(users.toggle));
 router.post('/employees/import', administrator, reply(records.importEmployees, 201));
 router.post(

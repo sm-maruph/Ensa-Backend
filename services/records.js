@@ -6,7 +6,7 @@ import { get, project, persist } from '../models/records.js';
 import { audit } from '../models/audit.js';
 import { definition } from '../config/modules.js';
 export async function importEmployees(user, entries) {
-  check(user.permissions.employees==='edit',403,'FORBIDDEN');
+  check(user.permissions.employees === 'edit', 403, 'FORBIDDEN');
   check(Array.isArray(entries) && entries.length > 0 && entries.length <= 500, 422, 'INVALID_BATCH');
   return tx(async (db) => {
     for (const values of entries)
@@ -224,7 +224,12 @@ export async function save(user, def, id, body, connection) {
     return project(row, def);
   });
 }
-export async function archive(user, def, id, version) {
+export async function previewRemoval(id) {
+  return check(
+    await one(pool, 'SELECT id,module,status,version FROM records WHERE id=$1 AND NOT archived', [id]),
+  );
+}
+export async function archive(user, def, id, version, reason) {
   check(
     ['Management', 'Merchandising Manager', 'User Administrator'].includes(user.role),
     403,
@@ -245,7 +250,15 @@ export async function archive(user, def, id, version) {
       'LINKED_RECORDS',
     );
     await db.query('UPDATE records SET archived=true,version=version+1 WHERE id=$1', [id]);
-    await audit(db, user, 'archive', def.module, id, version + 1);
+    await audit(
+      db,
+      user,
+      'archive',
+      def.module,
+      id,
+      version + 1,
+      reason ? [{ field: 'Reason', after: reason }] : [],
+    );
     return { id, archived: true };
   });
 }

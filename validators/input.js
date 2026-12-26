@@ -31,6 +31,7 @@ export const page = z.object({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
 });
+export const deletionReason = text(300);
 export const version = z.number().int().positive();
 export const comment = z.strictObject({ message: text(4000), buyerVisible: z.boolean().default(false) });
 export const message = z.strictObject({ recipient: id, message: text(4000) });

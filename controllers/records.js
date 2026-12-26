@@ -21,6 +21,17 @@ export const placeOrder = (r) => {
 export const browse = (r) => list(r.user, r.def, v.page.parse(r.query));
 export const read = (r) => service.detail(r.user, r.def, r.params.id);
 export const write = (r) => service.save(r.user, r.def, r.params.id, r.body);
+export const previewRemoval = (r) => service.previewRemoval(r.params.id);
+export const remove = async (r) => {
+  const target = await service.previewRemoval(r.params.id);
+  return service.archive(
+    r.user,
+    { module: target.module },
+    target.id,
+    v.version.parse(r.body?.version),
+    v.deletionReason.parse(r.body?.reason),
+  );
+};
 export const archive = (r) =>
   service.archive(r.user, r.def, r.params.id, v.version.parse(r.body?.version));
 export const comment = (r) => service.addComment(r.user, r.def, r.params.id, v.comment.parse(r.body));

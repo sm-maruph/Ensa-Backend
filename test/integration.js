@@ -18,6 +18,7 @@ const c = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL }
 await c.connect();
 assert.equal((await c.query('select current_database() as db')).rows[0].db, 'ensa_test');
 await c.query('TRUNCATE ensa.accounts CASCADE');
+await c.query('DELETE FROM ensa.role_profiles WHERE id<>base');
 await c.end();
 const server = app.listen(0, '127.0.0.1');
 await new Promise((resolve) => server.once('listening', resolve));
@@ -339,10 +340,53 @@ test('ENSA PostgreSQL API', async (t) => {
       'PATCH',
     );
   });
+  await t.test('administrator audit trail survives record and account deletions', async () => {
+    const email = 'audit@example.org';
+    const u = await api(
+      '/users',
+      admin,
+      { name: 'Audit user', email, password, role: 'Marketing' },
+      201,
+    );
+    const token = (await login(email)).token;
+    const userPath = '/users/' + u.id;
+    const me = (await api('/me', admin)).user;
+    const reason = { reason: 'Test removal' };
+    await api('/users/' + me.id.toUpperCase(), admin, reason, 409, 'DELETE');
+    await api(userPath, m, reason, 403, 'DELETE');
+    await api(userPath, admin, { active: false }, 200, 'PATCH');
+    await api('/me', token, null, 401);
+    await api(userPath, admin, { active: true }, 200, 'PATCH');
+    const second = (await login(email)).token;
+    await api(userPath, admin, reason, 200, 'DELETE');
+    await api('/me', second, null, 401);
+    await api(userPath, admin, { active: true }, 404, 'PATCH');
+    assert.ok(!(await api('/users?limit=100', admin)).some((a) => a.id === u.id));
+    const log = await api('/activity?target=' + u.id, admin);
+    assert.deepEqual(
+      log.map((e) => e.action),
+      ['delete_user', 'login', 'enable', 'disable', 'login', 'create'],
+    );
+    assert.equal(log[0].actorId, me.id);
+    assert.equal(log[0].targetName, u.name);
+    assert.equal(log[0].changes[1].after, reason.reason);
+    const record = await api(orders, m, { values: { Buyer: 'Example', Style: 'Test' } }, 201);
+    const url = '/admin/records/' + record.id;
+    await api(url, b, null, 403);
+    const preview = await api(url, admin);
+    assert.equal(preview.module, 'orders');
+    assert.equal(preview.fields, undefined);
+    await api(url, admin, { ...reason, version: preview.version + 1 }, 409, 'DELETE');
+    await api(url, admin, { ...reason, version: preview.version }, 200, 'DELETE');
+    await api(url, admin, null, 404);
+    await api(orders + '/' + record.id, m, null, 404);
+    assert.equal((await api('/activity?target=' + record.id, admin))[0].action, 'archive');
+  });
   await t.test('disable revokes session, logout, least privilege', async () => {
     await api('/users/' + accounts.Buyer.id, admin, { active: false }, 200, 'PATCH');
     await api('/me', b, null, 401);
     await api('/auth/logout', q, {});
+    assert.equal((await api('/activity?target=' + accounts.QC.id, admin))[0].action, 'logout');
     await api('/me', q, null, 401);
     await assert.rejects(pool.query('DELETE FROM events'), { code: '42501' });
     await assert.rejects(pool.query('CREATE TABLE ensa.forbidden(id int)'), { code: '42501' });

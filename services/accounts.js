@@ -128,14 +128,66 @@ export async function changePassword(user, oldPassword, newPassword) {
     return { loginRequired: true };
   });
 }
-export async function setActive(actor, id, active) {
+// Deletion keeps the account identity for audit and foreign keys. The immutable
+// delete event distinguishes it from a reversible deactivation.
+export async function setActive(actor, id, active, reason) {
+  check(actor.role === admin, 403, 'FORBIDDEN');
+  id = id.toLowerCase();
   check(actor.id !== id, 409, 'SELF_CHANGE');
+  const removing = active === null;
   return tx(async (c) => {
-    const row = check(
-      await one(c, 'UPDATE accounts SET active=$2 WHERE id=$1 RETURNING ' + columns, [id, active]),
+    // Serialize admin changes to prevent two admins disabling each other at once.
+    await c.query('SELECT pg_advisory_xact_lock(1748303)');
+    check(
+      await one(c, 'SELECT id FROM accounts WHERE id=$1 AND active AND role=$2 FOR UPDATE', [
+        actor.id,
+        admin,
+      ]),
+      403,
+      'FORBIDDEN',
+    );
+    const current = check(
+      await one(c, 'SELECT ' + columns + ' FROM accounts WHERE id=$1 FOR UPDATE', [id]),
+    );
+    check(
+      !(await one(c, "SELECT FROM events WHERE module='users' AND action='delete_user' AND target=$1", [
+        id,
+      ])),
+      404,
+      'NOT_FOUND',
+    );
+    if (current.active === active) return current;
+    const row = await one(
+      c,
+      'UPDATE accounts SET active=$2,access_revision=access_revision+1 WHERE id=$1 RETURNING ' + columns,
+      [id, !!active],
     );
     if (!active) await c.query('DELETE FROM sessions WHERE account=$1', [id]);
-    await audit(c, actor, active ? 'enable' : 'disable', 'users', id);
-    return row;
+    if (removing) {
+      await c.query('DELETE FROM pending_passwords WHERE account=$1', [id]);
+      await c.query('UPDATE accounts SET password_hash=$2,overrides=$3 WHERE id=$1', [
+        id,
+        'deleted',
+        {},
+      ]);
+    }
+    const changes = [
+      {
+        field: 'Status',
+        before: current.active ? 'Active' : 'Inactive',
+        after: removing ? 'Deleted' : active ? 'Active' : 'Inactive',
+      },
+    ];
+    if (reason) changes.push({ field: 'Reason', after: reason });
+    await audit(
+      c,
+      actor,
+      removing ? 'delete_user' : active ? 'enable' : 'disable',
+      'users',
+      id,
+      null,
+      changes,
+    );
+    return removing ? { id, deleted: true } : row;
   });
 }
