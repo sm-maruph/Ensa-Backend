@@ -9,7 +9,10 @@ export const importEmployees = (r) => service.importEmployees(r.user, r.body?.en
 import { definition } from '../config/modules.js';
 export const placeOrder = (r) => {
   check(
-    r.user.role === 'Marketing' && r.body?.values?.['Enquiry reference'] && r.body.values.Buyer,
+    r.user.role === 'Marketing' &&
+      r.user.permissions.enquiries === 'edit' &&
+      r.body?.values?.['Enquiry reference'] &&
+      r.body.values.Buyer,
     403,
     'LINKED_ENQUIRY_REQUIRED',
   );

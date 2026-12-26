@@ -39,7 +39,17 @@ Save the generated password from the terminal in a password manager. The command
 
 ## Operational limits
 
-Authorization is enforced by the API for one company using fixed role defaults. Buyer scope uses the exact buyer name on the account and record. Keep names unique and match them carefully before granting access. QC and merchandising assignments use account UUIDs. Administration can manage attendance. Management and the merchandising manager control assignments. Per-person grant overrides, role renaming, external identity providers and MFA are not implemented. Prefer a dedicated immutable buyer ID before supporting multiple companies with overlapping names.
+Authorization is enforced by the API for one company using fixed role defaults. Buyer scope uses the exact buyer name on the account and record. Keep names unique and match them carefully before granting access. QC and merchandising assignments use account UUIDs. Administration can manage attendance. Management and the merchandising manager control assignments. External identity providers and MFA are not implemented.
+
+## Role permissions
+
+Apply 006 before deploying either updated application. For an existing Coolify installation with migrations 001-005, verify a recent backup and run from Git Bash in the backend folder.
+
+    bash scripts/deploy-006.sh USER@VPS DATABASE_CONTAINER BACKEND_RESOURCE_ID
+
+This starts a disposable copy of the running image on the coolify network, mounts 006 read-only, and runs the checksum-tracked migrations against ensa_production. The SSH login and ensa_migration password are separate prompts. After verification deploy the backend first, then the frontend.
+
+Users & roles > Role permissions controls templates, role display names, custom roles, and individual overrides. Built-in permissions are ceilings. Custom roles start with no module grants. Overrides can restore a permission up to the template maximum. Changing assignments within the same template preserves workflow and buyer restrictions. User Administrator access to Users is locked. The API reads permissions on every authenticated request. Existing tabs refresh periodically when no dialog is open. Prefer a dedicated immutable buyer ID before supporting multiple companies with overlapping names.
 
 JSONB holds register-specific fields alongside relational IDs, accounts, assignments, audit events and indexed references. UTC timestamps, Dhaka calendar dates for deadlines. Dashboard totals are computed in one database request. Offset pagination and substring searches suit moderate volumes. Load-test with realistic data before sizing production. This service uses a 12-connection pool per process and process-local rate limiting. Use shared rate limits for multiple replicas. Set log and backup retention. Sessions expire after eight hours, with at most five per account. Alerts are computed deadlines, not email or push delivery.
 

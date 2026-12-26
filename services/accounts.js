@@ -8,7 +8,16 @@ import { account, login } from '../validators/input.js';
 import { admin } from '../config/modules.js';
 const columns = 'id,email,name,role,buyer,active';
 export async function createUser(actor, body) {
-  const data = account.parse(body);
+  const roleId = body?.role;
+  const custom =
+    typeof roleId === 'string' && roleId.startsWith('custom-')
+      ? check(
+          await one(pool, 'SELECT base FROM role_profiles WHERE id=$1', [roleId]),
+          400,
+          'INVALID_TEMPLATE',
+        )
+      : null;
+  const data = account.parse(custom ? { ...body, role: custom.base } : body);
   const secret = await hash(data.password);
   return tx(async (c) => {
     if (!actor) {
@@ -21,9 +30,9 @@ export async function createUser(actor, body) {
     } else check(actor.role === admin, 403, 'FORBIDDEN');
     const row = await one(
       c,
-      'INSERT INTO accounts(email,name,role,buyer,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING ' +
+      'INSERT INTO accounts(email,name,role,buyer,password_hash,profile) VALUES($1,$2,$3,$4,$5,$6) RETURNING ' +
         columns,
-      [data.email, data.name, data.role, data.buyer ?? null, secret],
+      [data.email, data.name, data.role, data.buyer ?? null, secret, custom ? roleId : null],
     );
     if (actor && data.temporary)
       await c.query('INSERT INTO pending_passwords(account,creator,sealed) VALUES($1,$2,$3)', [

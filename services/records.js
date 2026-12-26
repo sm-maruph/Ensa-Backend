@@ -6,6 +6,7 @@ import { get, project, persist } from '../models/records.js';
 import { audit } from '../models/audit.js';
 import { definition } from '../config/modules.js';
 export async function importEmployees(user, entries) {
+  check(user.permissions.employees==='edit',403,'FORBIDDEN');
   check(Array.isArray(entries) && entries.length > 0 && entries.length <= 500, 422, 'INVALID_BATCH');
   return tx(async (db) => {
     for (const values of entries)

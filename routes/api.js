@@ -1,4 +1,5 @@
 import { resolveMapLink } from '../services/mapPin.js';
+import { profiles, saveProfile, saveIndividual } from '../services/permissions.js';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authenticate, administrator, permit } from '../middleware/auth.js';
@@ -22,7 +23,11 @@ export const limiter = (limit, windowMs, skipSuccessfulRequests = false) =>
   });
 router.post('/auth/login', limiter(12, 60000, true), reply(users.login));
 router.use(authenticate);
-router.post('/map-pin', limiter(60, 60000), reply((r) => resolveMapLink(r.body?.code)));
+router.post(
+  '/map-pin',
+  limiter(60, 60000),
+  reply((r) => resolveMapLink(r.body?.code)),
+);
 router.post('/auth/logout', reply(users.logout));
 router.post('/auth/password', limiter(6, 60000), reply(users.change));
 router.get(
@@ -47,6 +52,22 @@ router.get(
   reply((r) => workspace.activity(r.user, page.parse(r.query))),
 );
 router.post('/users/:id/issue-password', administrator, limiter(10, 60000), reply(users.issue));
+router.get('/roles', administrator, reply(profiles));
+router.post(
+  '/roles',
+  administrator,
+  reply((r) => saveProfile(r.user, null, r.body), 201),
+);
+router.patch(
+  '/roles/:id',
+  administrator,
+  reply((r) => saveProfile(r.user, r.params.id, r.body)),
+);
+router.patch(
+  '/users/:id/permissions',
+  administrator,
+  reply((r) => saveIndividual(r.user, r.params.id, r.body)),
+);
 router.get('/users', administrator, reply(users.users));
 router.post('/users', administrator, reply(users.create, 201));
 router.post('/users/:id/temporary-password', administrator, limiter(20, 60000), reply(users.handoff));

@@ -91,6 +91,7 @@ export async function list(user, def, filter) {
 }
 // One round trip for the full dashboard. Reuse the same ACLs as list and detail.
 export async function summary(user, defs) {
+  if(!defs.length)return {};
   const args = [];
   const result = Object.fromEntries(defs.map(({ key }) => [key, { total: 0, statuses: [] }]));
   const sql = defs

@@ -19,7 +19,9 @@ export const resolveComment = (user, def, params) =>
 export const upload = (user, def, params, body, type, query) =>
   tx(async (db) => {
     check(
-      !def.masked && (def.level === 'edit' || (def.module === 'qcPlans' && user.role === 'QC')),
+      !def.masked &&
+        (def.level === 'edit' ||
+          (def.module === 'qcPlans' && user.role === 'QC' && user.permissions.factoryVisits === 'edit')),
       403,
       'FORBIDDEN',
     );

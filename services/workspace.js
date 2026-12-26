@@ -7,7 +7,7 @@ export function workspace(user) {
   const views = modules(user);
   return {
     user,
-    access: access[user.role],
+    access: user.permissions ?? access[user.role],
     metrics: metrics[user.role],
     catalog: Object.fromEntries(views.map((d) => [d.key, d])),
     actions: Object.fromEntries(
@@ -21,6 +21,7 @@ export async function dashboard(user) {
 }
 export async function alerts(user, { limit, offset }) {
   const defs = registers(user);
+  if(!defs.length)return {items:[],hasMore:false};
   const args = [user.id];
   const sql = defs
     .map((def, i) => {
@@ -63,7 +64,7 @@ export async function markSeen(user, def, id) {
   return { id, seen: true };
 }
 export async function activity(user, { limit, offset }) {
-  check(access[user.role].activity, 403, 'FORBIDDEN');
+  check((user.permissions ?? access[user.role]).activity, 403, 'FORBIDDEN');
   return (
     await pool.query(
       'SELECT e.seq,e.action,e.role,e.target,e.module,e.at AS date,a.name AS actor FROM events e JOIN accounts a ON a.id=e.actor WHERE e.module=ANY($1::text[]) ORDER BY seq DESC LIMIT $2 OFFSET $3',

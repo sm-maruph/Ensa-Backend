@@ -301,6 +301,44 @@ test('ENSA PostgreSQL API', async (t) => {
       'Pass',
     );
   });
+  await t.test('custom profiles, rename, live overrides and administrator boundaries', async () => {
+    const body = { name: 'Factory staff', base: 'Marketing', grants: { factories: 'view' } };
+    await api('/roles', tokens.Management, null, 403);
+    await api('/roles', admin, { ...body, base: 'User Administrator' }, 400);
+    await api('/roles', admin, { ...body, grants: { users: 'edit' } }, 400);
+    const { id } = await api('/roles', admin, body, 201);
+    const email = 'custom@example.org';
+    const u = await api('/users', admin, { name: 'Custom', email, password, role: id }, 201);
+    const token = (await login(email)).token;
+    assert.deepEqual((await api('/me', token)).access, { factories: 'view' });
+    await api('/records/factories', token, {}, 403);
+    await api('/workspace/buyers', token, null, 403);
+    await api(
+      '/roles/' + id,
+      admin,
+      { name: 'Factory editor', grants: { factories: 'edit' }, revision: 1 },
+      200,
+      'PATCH',
+    );
+    assert.equal((await api('/me', token)).user.roleLabel, 'Factory editor');
+    await api('/records/factories', token, { values: { Name: 'Allowed' } }, 201);
+    const path = '/users/' + u.id + '/permissions';
+    await api(path, admin, { profile: id, revision: 1, grants: { factories: 'none' } }, 200, 'PATCH');
+    await api('/records/factories', token, null, 403);
+    await api('/workspace/factories', token, null, 403);
+    await api('/notifications', token);
+    await api('/dashboard', token);
+    await api(path, admin, { profile: id, revision: 1, grants: {} }, 409, 'PATCH');
+    await api(path, admin, { profile: id, revision: 2, grants: {} }, 200, 'PATCH');
+    await api('/records/factories', token);
+    await api(
+      '/roles/User%20Administrator',
+      admin,
+      { name: 'Admin', revision: 1, grants: { users: 'none' } },
+      400,
+      'PATCH',
+    );
+  });
   await t.test('disable revokes session, logout, least privilege', async () => {
     await api('/users/' + accounts.Buyer.id, admin, { active: false }, 200, 'PATCH');
     await api('/me', b, null, 401);

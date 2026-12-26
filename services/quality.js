@@ -25,6 +25,14 @@ export async function quality(user, id, action, body) {
   const manager = ['review', 'exception'].includes(action);
   check(user.role === (manager ? 'QC Manager' : 'QC'), 403, 'FORBIDDEN');
   const module = action === 'review' ? 'production' : 'qcPlans';
+  check(
+    definition(user, module) &&
+      (manager
+        ? definition(user, module).level === 'edit'
+        : user.permissions.factoryVisits === 'edit' && user.permissions.punches === 'edit'),
+    403,
+    'FORBIDDEN',
+  );
   return tx(async (db) => {
     const row = await get(db, user, definition(user, module), id, true);
     check(body?.version === row.version, 409, 'VERSION_CONFLICT');

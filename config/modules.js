@@ -60,7 +60,7 @@ access['QC Manager'].qualitySettings = 'edit';
 for (const role of ['Management', 'Executive Director']) access[role].inspections = 'view';
 export const aliases = { portal: 'orders', portalSamples: 'samples', qcSummary: 'factoryVisits' };
 export function definition(user, key) {
-  if (!Object.hasOwn(access, user.role) || !Object.hasOwn(access[user.role], key)) return;
+  if (!Object.hasOwn(access, user.role) || !Object.hasOwn(user.permissions ?? access[user.role], key)) return;
   const module = aliases[key] ?? key;
   const config = catalog[module];
   const mask = masks[user.role]?.[key];
@@ -70,10 +70,10 @@ export function definition(user, key) {
     module,
     key,
     fields: mask ?? config.fields,
-    level: access[user.role][key],
+    level: (user.permissions ?? access[user.role])[key],
     masked: !!mask,
   };
 }
 export function modules(user) {
-  return Object.keys(access[user.role]).map((k) => definition(user, k));
+  return Object.keys(user.permissions ?? access[user.role]).map((k) => definition(user, k));
 }
