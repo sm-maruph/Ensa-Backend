@@ -31,7 +31,7 @@ export function errors(err, req, res, next) {
     code = err.publicCode;
   } else if (err.code === '23505') {
     status = 409;
-    code = 'ALREADY_EXISTS';
+    code = err.constraint === 'accounts_user_code_unique' ? 'USER_CODE_TAKEN' : 'ALREADY_EXISTS';
   } else if (['23503', '23514', '22P05', '22008', '22P02'].includes(err.code)) {
     status = 422;
     code = 'INVALID_DATA';

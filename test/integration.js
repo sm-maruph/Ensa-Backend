@@ -288,6 +288,29 @@ test('ENSA PostgreSQL API', async (t) => {
     await api('/auth/login', null, { email: user.email, password }, 401);
     assert.ok((await login(saved.email)).token);
   });
+  await t.test('automatic and administrator-assigned public user IDs', async () => {
+    const create = (email, userCode) => api('/users', admin, {
+      name: 'ID test', email, password, role: 'QC', userCode,
+    }, 201);
+    const first = await create('auto1@example.org');
+    assert.match(first.userCode, /^EN[0-9]{4,}$/);
+    const code = offset => 'EN' + String(Number(first.userCode.slice(2)) + offset).padStart(4, '0');
+    const manual = await create('manual@example.org', code(1).toLowerCase());
+    assert.equal(manual.userCode, code(1));
+    const others = await Promise.all([create('auto2@example.org'), create('auto3@example.org')]);
+    assert.deepEqual(others.map(u => u.userCode).sort(), [code(2), code(3)].sort());
+    const path = '/users/' + first.id;
+    await api(path, admin, {userCode: 'EN1'}, 422, 'PATCH');
+    await api(path, admin, {userCode: manual.userCode}, 409, 'PATCH');
+    await api(path, m, {userCode: code(9)}, 403, 'PATCH');
+    const saved = await api(path, admin, {userCode: code(9)}, 200, 'PATCH');
+    assert.equal(saved.id, first.id);
+    assert.equal(saved.userCode, code(9));
+    const token = (await login(first.email)).token;
+    assert.equal((await api('/me', token)).user.userCode, code(9));
+    assert.equal((await api('/users?limit=100', admin)).find(u => u.id === first.id).userCode, code(9));
+    assert.equal((await api('/activity?target=' + first.id, admin)).find(e => e.action === 'update').changes[0].field, 'User ID');
+  });
   await t.test('employee batch rollback and QC schedule to review', async () => {
     const entries = [{ 'Employee ID': 'ABC', Name: 'Test' }];
     await api('/employees/import', admin, { entries: [...entries, ...entries] }, 409);

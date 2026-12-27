@@ -13,6 +13,8 @@ Use the optional adapter from client/api.js when wiring the React site. It track
     const profile = await api.request('/me')
     const summary = await api.request('/dashboard')
 
+Accounts expose a unique userCode such as EN0000 alongside the immutable UUID id. POST /users allocates a code when omitted. Administrators can supply userCode on creation or PATCH /users/:uuid to assign an unused EN number with at least four digits. Keep using UUIDs in API paths and email for sign-in.
+
 Administrator POST /users example, substituting a unique secret at runtime.
 
     { "email":"manager@example.com", "password":"<unique generated password>", "name":"Manager", "role":"Management" }

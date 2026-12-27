@@ -26,6 +26,7 @@ app.get('/health', (_, res) => res.json({ status: 'ok' }));
 app.get('/ready', async (_, res) => {
   try {
     await pool.query('SELECT id FROM records LIMIT 0');
+    await pool.query('SELECT user_code FROM accounts LIMIT 0');
     res.json({ status: 'ready' });
   } catch {
     res.status(503).json({ status: 'unavailable' });

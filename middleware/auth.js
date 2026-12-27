@@ -10,7 +10,7 @@ export async function authenticate(req, res, next) {
   req.user = check(
     await one(
       pool,
-      'SELECT a.id,a.name,a.role,a.email,a.buyer,p.id AS profile,p.name AS "roleLabel",p.grants,a.overrides FROM sessions s JOIN accounts a ON a.id=s.account JOIN role_profiles p ON p.id=coalesce(a.profile,a.role) AND p.base=a.role WHERE digest=$1 AND expires>now() AND a.active',
+      'SELECT a.id,a.user_code AS "userCode",a.name,a.role,a.email,a.buyer,p.id AS profile,p.name AS "roleLabel",p.grants,a.overrides FROM sessions s JOIN accounts a ON a.id=s.account JOIN role_profiles p ON p.id=coalesce(a.profile,a.role) AND p.base=a.role WHERE digest=$1 AND expires>now() AND a.active',
       [req.digest],
     ),
     401,

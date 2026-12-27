@@ -6,7 +6,7 @@ import { digest, hash, verify } from '../helpers/password.js';
 import { audit } from '../models/audit.js';
 import { account, login } from '../validators/input.js';
 import { admin } from '../config/modules.js';
-const columns = 'id,email,name,role,buyer,active';
+const columns = 'id,email,name,role,buyer,active,user_code AS "userCode"';
 export async function createUser(actor, body) {
   const roleId = body?.role;
   const custom =
@@ -30,9 +30,9 @@ export async function createUser(actor, body) {
     } else check(actor.role === admin, 403, 'FORBIDDEN');
     const row = await one(
       c,
-      'INSERT INTO accounts(email,name,role,buyer,password_hash,profile) VALUES($1,$2,$3,$4,$5,$6) RETURNING ' +
+      'INSERT INTO accounts(email,name,role,buyer,password_hash,profile,user_code) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ' +
         columns,
-      [data.email, data.name, data.role, data.buyer ?? null, secret, custom ? roleId : null],
+      [data.email, data.name, data.role, data.buyer ?? null, secret, custom ? roleId : null, data.userCode ?? null],
     );
     if (actor && data.temporary)
       await c.query('INSERT INTO pending_passwords(account,creator,sealed) VALUES($1,$2,$3)', [
@@ -157,10 +157,12 @@ export async function updateUser(actor, id, patch, reason) {
       'NOT_FOUND',
     );
     check(patch?.revision === undefined || current.revision === patch.revision, 409, 'VERSION_CONFLICT');
+    const userCode = patch?.userCode ?? current.userCode;
     const name = patch?.name ?? current.name;
     const email = patch?.email ?? current.email;
     const active = !removing && (patch.active ?? current.active);
     const changes = [];
+    if (userCode !== current.userCode) changes.push({ field: 'User ID', before: current.userCode, after: userCode });
     if (name !== current.name) changes.push({ field: 'Name', before: current.name, after: name });
     if (email !== current.email) changes.push({ field: 'Email', before: current.email, after: email });
     if (removing || active !== current.active) {
@@ -173,9 +175,9 @@ export async function updateUser(actor, id, patch, reason) {
     if (!changes.length) return current;
     const row = await one(
       c,
-      'UPDATE accounts SET active=$2,name=$3,email=$4,access_revision=access_revision+1 WHERE id=$1 RETURNING ' +
+      'UPDATE accounts SET active=$2,name=$3,email=$4,user_code=$5,access_revision=access_revision+1 WHERE id=$1 RETURNING ' +
         columns + ',access_revision AS revision',
-      [id, active, name, email],
+      [id, active, name, email, userCode],
     );
     if (!active) await c.query('DELETE FROM sessions WHERE account=$1', [id]);
     if (removing) {

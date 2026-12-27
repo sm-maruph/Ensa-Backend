@@ -41,13 +41,21 @@ Save the generated password from the terminal in a password manager. The command
 
 Authorization is enforced by the API for one company using fixed role defaults. Buyer scope uses the exact buyer name on the account and record. Keep names unique and match them carefully before granting access. QC and merchandising assignments use account UUIDs. Administration can manage attendance. Management and the merchandising manager control assignments. External identity providers and MFA are not implemented.
 
+## Coolify database migrations
+
+Add the next SQL file to db, for example 008.sql after 007.sql. Keep the sequence consecutive and leave applied files unchanged. Verify a recent backup before production changes. From the backend folder in Git Bash, run the same command for every release.
+
+    bash scripts/deploy.sh USER@VPS DATABASE_CONTAINER BACKEND_RESOURCE_ID
+
+Enter the ensa_migration database password first, then the SSH password if prompted. The script streams the local numbered SQL files and migration runner over SSH to a disposable copy of the running backend image on the coolify network. It uses the ensa_production database. The runner validates the migration history and checksums, applies pending files in order in one transaction, and reports committed files. Running it again skips applied files. Creating a file alone does not start deployment.
+
+After migration, deploy the backend, then the frontend. The legacy deploy-006.sh and deploy-007.sh helpers are no longer needed for this workflow.
+
+## Short user IDs
+
+Migration 007 assigns codes to existing accounts by creation time, starting at EN0000. It keeps UUID references unchanged. User Administrators can set a unique EN number under Users & roles. Leave User ID blank on creation for automatic numbering. Sign in with email as before.
+
 ## Role permissions
-
-Apply 006 before deploying either updated application. For an existing Coolify installation with migrations 001-005, verify a recent backup and run from Git Bash in the backend folder.
-
-    bash scripts/deploy-006.sh USER@VPS DATABASE_CONTAINER BACKEND_RESOURCE_ID
-
-This starts a disposable copy of the running image on the coolify network, mounts 006 read-only, and runs the checksum-tracked migrations against ensa_production. The SSH login and ensa_migration password are separate prompts. After verification deploy the backend first, then the frontend.
 
 Users & roles > Role permissions controls templates, role display names, custom roles, and individual overrides. Built-in permissions are ceilings. Custom roles start with no module grants. Overrides can restore a permission up to the template maximum. Changing assignments within the same template preserves workflow and buyer restrictions. User Administrator access to Users is locked. The API reads permissions on every authenticated request. Existing tabs refresh periodically when no dialog is open. Prefer a dedicated immutable buyer ID before supporting multiple companies with overlapping names.
 

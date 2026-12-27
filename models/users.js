@@ -10,7 +10,7 @@ export const eligible = `active AND id<>$1 AND
 export const users = async (user, { limit, offset }) => {
   return (
     await pool.query(
-      `SELECT id,name,email,role,buyer,active,coalesce(profile,role) AS profile,overrides,access_revision AS revision,
+      `SELECT id,user_code AS "userCode",name,email,role,buyer,active,coalesce(profile,role) AS profile,overrides,access_revision AS revision,
         (SELECT at FROM events WHERE module='users' AND target=accounts.id::text AND action='login'
          ORDER BY seq DESC LIMIT 1) AS "lastLogin",
         active AND EXISTS(SELECT FROM pending_passwords WHERE account=accounts.id AND creator=$1) AS pending, (${eligible}) AS issuable FROM accounts WHERE NOT EXISTS(SELECT FROM events WHERE target=accounts.id::text AND module='users' AND action='delete_user') ORDER BY name,id LIMIT $2 OFFSET $3`,

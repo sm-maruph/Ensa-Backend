@@ -14,8 +14,10 @@ export const login = z.strictObject({
   password: z.string().min(1).max(256),
 });
 export const password = z.string().min(15).max(256);
+const userCode = z.string().trim().toUpperCase().regex(/^EN(?:[0-9]{4}|[1-9][0-9]{4,18})$/);
 export const account = login
   .extend({
+    userCode: userCode.optional(),
     temporary: z.boolean().optional(),
     password,
     name: text(100),
@@ -24,11 +26,12 @@ export const account = login
   })
   .refine((v) => v.role !== 'Buyer' || v.buyer, { path: ['buyer'], message: 'Buyer required' });
 export const accountUpdate = z.strictObject({
+  userCode: userCode.optional(),
   name: text(100).optional(),
   email: login.shape.email.optional(),
   active: z.boolean().optional(),
   revision: z.number().int().positive().optional(),
-}).refine(data => data.name !== undefined || data.email !== undefined || data.active !== undefined);
+}).refine(data => data.userCode !== undefined || data.name !== undefined || data.email !== undefined || data.active !== undefined);
 export const page = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(100000).default(0),
