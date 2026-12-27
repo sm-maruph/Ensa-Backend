@@ -267,10 +267,37 @@ test('ENSA PostgreSQL API', async (t) => {
       }
     }
   });
+  await t.test('administrator edits login details without changing permissions', async () => {
+    const user = await api('/users', admin, {
+      name: 'Original', email: 'original@example.org', password, role: 'Buyer', buyer: 'A',
+    }, 201);
+    const path = '/users/' + user.id;
+    const change = { name: 'Updated', email: 'Updated@example.org', revision: 1 };
+    await api(path, m, change, 403, 'PATCH');
+    await api(path, admin, { ...change, buyer: 'B' }, 422, 'PATCH');
+    await api(path, admin, { ...change, role: 'Management' }, 422, 'PATCH');
+    await api(path, admin, { ...change, email: 'root@example.com' }, 409, 'PATCH');
+    const saved = await api(path, admin, change, 200, 'PATCH');
+    assert.equal(saved.name, 'Updated');
+    assert.equal(saved.email, 'updated@example.org');
+    assert.equal(saved.buyer, 'A');
+    assert.equal(saved.role, 'Buyer');
+    await api(path, admin, change, 409, 'PATCH');
+    const log = await api('/activity?target=' + user.id, admin);
+    assert.deepEqual(log[0].changes.map(c => c.field), ['Name', 'Email']);
+    await api('/auth/login', null, { email: user.email, password }, 401);
+    assert.ok((await login(saved.email)).token);
+  });
   await t.test('employee batch rollback and QC schedule to review', async () => {
     const entries = [{ 'Employee ID': 'ABC', Name: 'Test' }];
     await api('/employees/import', admin, { entries: [...entries, ...entries] }, 409);
     await api('/employees/import', admin, { entries }, 201);
+    const employee = (await api('/workspace/employees', admin)).items.find(r => r.values['Employee ID'] === 'ABC');
+    const updated = await api('/records/employees/' + employee.id, admin, {
+      version: employee.version, values: { Name: 'Edited', Designation: 'Officer' },
+    }, 200, 'PATCH');
+    assert.equal(updated.values.Name, 'Edited');
+    assert.equal(updated.values.Designation, 'Officer');
     const manager = tokens['QC Manager'];
     const due = (await pool.query("select to_char(now() at time zone 'Asia/Dhaka','YYYY-MM-DD') as day"))
       .rows[0].day;

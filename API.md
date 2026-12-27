@@ -39,7 +39,7 @@ All except login and health checks require Authorization: Bearer <token>.
 | POST /auth/password | currentPassword, newPassword (15–256 characters). Revokes all sessions |
 | GET /me | Profile, visible catalog, fields, access levels, options and metrics |
 | GET /users, POST /users | Administrator only. Buyer requires buyer. Roles listed in config/catalog.json under access |
-| PATCH /users/:uuid | active boolean. Disabling revokes sessions |
+| PATCH /users/:uuid | User Administrator can change name, email and active status. Send revision from the user list to detect concurrent edits. Disabling revokes sessions. Role and buyer scope are preserved. |
 | GET /directory | Active internal staff IDs, roles and names |
 | GET /dashboard | Counts grouped by module and status. past_due counts elapsed dates including closed rows |
 | GET /notifications | Deadline window ±30 days excluding common terminal statuses |

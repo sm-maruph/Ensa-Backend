@@ -23,6 +23,12 @@ export const account = login
     buyer: text(160).optional(),
   })
   .refine((v) => v.role !== 'Buyer' || v.buyer, { path: ['buyer'], message: 'Buyer required' });
+export const accountUpdate = z.strictObject({
+  name: text(100).optional(),
+  email: login.shape.email.optional(),
+  active: z.boolean().optional(),
+  revision: z.number().int().positive().optional(),
+}).refine(data => data.name !== undefined || data.email !== undefined || data.active !== undefined);
 export const page = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(100000).default(0),

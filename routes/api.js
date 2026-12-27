@@ -82,7 +82,7 @@ router.post('/users/:id/temporary-password', administrator, limiter(20, 60000), 
 router.delete('/users/:id', administrator, reply(users.remove));
 router.get('/admin/records/:id', administrator, reply(records.previewRemoval));
 router.delete('/admin/records/:id', administrator, reply(records.remove));
-router.patch('/users/:id', administrator, reply(users.toggle));
+router.patch('/users/:id', administrator, reply(users.update));
 router.post('/employees/import', administrator, reply(records.importEmployees, 201));
 router.post(
   '/quality/:id/:action',

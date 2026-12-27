@@ -130,11 +130,11 @@ export async function changePassword(user, oldPassword, newPassword) {
 }
 // Deletion keeps the account identity for audit and foreign keys. The immutable
 // delete event distinguishes it from a reversible deactivation.
-export async function setActive(actor, id, active, reason) {
+export async function updateUser(actor, id, patch, reason) {
   check(actor.role === admin, 403, 'FORBIDDEN');
   id = id.toLowerCase();
-  check(actor.id !== id, 409, 'SELF_CHANGE');
-  const removing = active === null;
+  const removing = patch === null;
+  check(actor.id !== id || (!removing && patch.active !== false), 409, 'SELF_CHANGE');
   return tx(async (c) => {
     // Serialize admin changes to prevent two admins disabling each other at once.
     await c.query('SELECT pg_advisory_xact_lock(1748303)');
@@ -147,7 +147,7 @@ export async function setActive(actor, id, active, reason) {
       'FORBIDDEN',
     );
     const current = check(
-      await one(c, 'SELECT ' + columns + ' FROM accounts WHERE id=$1 FOR UPDATE', [id]),
+      await one(c, 'SELECT ' + columns + ',access_revision AS revision FROM accounts WHERE id=$1 FOR UPDATE', [id]),
     );
     check(
       !(await one(c, "SELECT FROM events WHERE module='users' AND action='delete_user' AND target=$1", [
@@ -156,11 +156,26 @@ export async function setActive(actor, id, active, reason) {
       404,
       'NOT_FOUND',
     );
-    if (current.active === active) return current;
+    check(patch?.revision === undefined || current.revision === patch.revision, 409, 'VERSION_CONFLICT');
+    const name = patch?.name ?? current.name;
+    const email = patch?.email ?? current.email;
+    const active = !removing && (patch.active ?? current.active);
+    const changes = [];
+    if (name !== current.name) changes.push({ field: 'Name', before: current.name, after: name });
+    if (email !== current.email) changes.push({ field: 'Email', before: current.email, after: email });
+    if (removing || active !== current.active) {
+      changes.push({
+        field: 'Status',
+        before: current.active ? 'Active' : 'Inactive',
+        after: removing ? 'Deleted' : active ? 'Active' : 'Inactive',
+      });
+    }
+    if (!changes.length) return current;
     const row = await one(
       c,
-      'UPDATE accounts SET active=$2,access_revision=access_revision+1 WHERE id=$1 RETURNING ' + columns,
-      [id, !!active],
+      'UPDATE accounts SET active=$2,name=$3,email=$4,access_revision=access_revision+1 WHERE id=$1 RETURNING ' +
+        columns + ',access_revision AS revision',
+      [id, active, name, email],
     );
     if (!active) await c.query('DELETE FROM sessions WHERE account=$1', [id]);
     if (removing) {
@@ -171,18 +186,11 @@ export async function setActive(actor, id, active, reason) {
         {},
       ]);
     }
-    const changes = [
-      {
-        field: 'Status',
-        before: current.active ? 'Active' : 'Inactive',
-        after: removing ? 'Deleted' : active ? 'Active' : 'Inactive',
-      },
-    ];
     if (reason) changes.push({ field: 'Reason', after: reason });
     await audit(
       c,
       actor,
-      removing ? 'delete_user' : active ? 'enable' : 'disable',
+      removing ? 'delete_user' : active === current.active ? 'update' : active ? 'enable' : 'disable',
       'users',
       id,
       null,

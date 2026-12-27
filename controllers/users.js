@@ -8,9 +8,9 @@ export const create = (r) => auth.createUser(r.user, r.body);
 export const issue = (r) => auth.issuePassword(r.user, v.id.parse(r.params.id));
 export const handoff = (r) => auth.handoff(r.user, v.id.parse(r.params.id));
 export const remove = (r) =>
-  auth.setActive(r.user, v.id.parse(r.params.id), null, v.deletionReason.parse(r.body?.reason));
-export const toggle = (r) =>
-  auth.setActive(r.user, v.id.parse(r.params.id), z.boolean().parse(r.body?.active));
+  auth.updateUser(r.user, v.id.parse(r.params.id), null, v.deletionReason.parse(r.body?.reason));
+export const update = (r) =>
+  auth.updateUser(r.user, v.id.parse(r.params.id), v.accountUpdate.parse(r.body));
 export const change = (r) =>
   auth.changePassword(
     r.user,
