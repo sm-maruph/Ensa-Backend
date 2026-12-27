@@ -1,4 +1,5 @@
 import { pool, one, tx } from '../config/db.js';
+import { shipmentChanged } from './shipmentAlerts.js';
 import { workflow } from '../validators/workflows.js';
 import { parseRecord } from '../validators/input.js';
 import { check } from '../helpers/error.js';
@@ -24,7 +25,8 @@ export async function save(user, def, id, body, connection) {
   const data = parseRecord(body, def, !!id);
   const key = def.module;
   const execute = connection ? (fn) => fn(connection) : tx;
-  return execute(async (db) => {
+  let changed = false;
+  const saved = await execute(async (db) => {
     const old = id ? await get(db, user, def, id, true) : null;
     check(!old || data.version === old.version, 409, 'VERSION_CONFLICT');
     const fields = { ...old?.fields, ...data.values };
@@ -160,6 +162,7 @@ export async function save(user, def, id, body, connection) {
     }
     if (key === 'qcPlans' && old && (old.workflow.punch || old.workflow.evidence))
       check(false, 409, 'PLAN_IN_PROGRESS');
+    changed = !!old && ['orders', 'enquiries'].includes(key) && (old.due || null) !== (due || null);
     const extra = await workflow(db, key, fields, status, due, old, data, user, parent);
     const row = await persist(db, {
       ...extra,
@@ -223,6 +226,8 @@ export async function save(user, def, id, body, connection) {
     }
     return project(row, def);
   });
+  if (changed && !connection) shipmentChanged(key);
+  return saved;
 }
 export async function previewRemoval(id) {
   return check(

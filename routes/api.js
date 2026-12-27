@@ -1,5 +1,6 @@
 import { resolveMapLink } from '../services/mapPin.js';
 import { profiles, saveProfile, saveIndividual } from '../services/permissions.js';
+import { watchShipments } from '../services/shipmentAlerts.js';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authenticate, administrator, permit } from '../middleware/auth.js';
@@ -42,6 +43,7 @@ router.get(
   '/notifications',
   reply((r) => workspace.alerts(r.user, page.parse(r.query))),
 );
+router.get('/notifications/shipments', watchShipments);
 router.patch(
   '/notifications/:module/:id/read',
   permit(),

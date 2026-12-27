@@ -103,6 +103,7 @@ test('ENSA PostgreSQL API', async (t) => {
       'Accounts',
       'Marketing',
       'QC Manager',
+      'Executive Director',
     ].entries()) {
       const email = 'staff' + i + '@example.com';
       accounts[role] = await api(
@@ -196,6 +197,21 @@ test('ENSA PostgreSQL API', async (t) => {
         (item) => item.values['Enquiry reference'] === enq.id,
       ),
     );
+    const watch = '/notifications/shipments?count=1';
+    await api(watch, tokens.Marketing, null, 403);
+    const viewers = [m, tokens['Executive Director']];
+    const alerts = viewers.map(token => api(watch, token));
+    const change = { due: '2030-10-10', reason: 'Fabric delay', remarks: 'Buyer agreed' };
+    await api('/records/enquiries/' + enq.id, tokens.Marketing, { version: 2, ...change }, 200, 'PATCH');
+    for (const alert of await Promise.all(alerts)) assert.equal(alert.changed, true);
+    for (const token of viewers) {
+      const saved = (await api('/workspace/enquiries', token)).items.find(item => item.id === enq.id);
+      const revision = saved.shipmentRevisions[0];
+      assert.equal(revision.after, change.due);
+      assert.equal(revision.remarks, change.remarks);
+      assert.equal(revision.reason, change.reason);
+      assert.equal(revision.actor, 'Marketing');
+    }
     const com = await api(
       '/records/commercial',
       tokens.Commercial,

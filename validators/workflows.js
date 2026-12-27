@@ -11,6 +11,7 @@ export async function workflow(db, key, fields, status, due, old, data, user, pa
   if (['orders', 'enquiries'].includes(key) && old && (old.due || null) !== (due || null)) {
     requireValue(data.reason && data.remarks, 'SHIPMENT_REASON_REQUIRED');
     revisions.unshift({
+      actor: user.name,
       date,
       before: old.due,
       after: due,
