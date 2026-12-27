@@ -48,6 +48,7 @@
         "Email subject",
         "Quantity",
         "Unit",
+        "Unit price",
         "Buyer target price",
         "Currency",
         "Price proposal",

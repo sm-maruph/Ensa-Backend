@@ -97,12 +97,12 @@ export function parseRecord(body, def, editing) {
     )
       check(typeof v === 'string', 422, 'EXPECTED_TEXT');
     if (
-      /^(Quantity|Daily quantity|Inspected quantity|Order quantity|Offered quantity|Major defects|Minor defects|Critical defects)$/.test(
+      /^(Unit price|Quantity|Daily quantity|Inspected quantity|Order quantity|Offered quantity|Major defects|Minor defects|Critical defects)$/.test(
         key,
       ) &&
       v !== ''
     )
-      check(/^[0-9]{1,12}(\.\d{1,4})?$/.test(String(v)) && !Array.isArray(v), 422, 'INVALID_QUANTITY');
+      check(/^[0-9]{1,12}(\.\d{1,4})?$/.test(String(v)) && !Array.isArray(v), 422, key === 'Unit price' ? 'INVALID_PRICE' : 'INVALID_QUANTITY');
     if (/ date$/i.test(key) && v) z.iso.date().parse(v);
   }
   return data;

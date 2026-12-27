@@ -114,13 +114,25 @@ export async function summary(user, defs) {
     }
   return result;
 }
+async function nextEnquiryId(db) {
+  const { month } = await one(db, "SELECT to_char(now() AT TIME ZONE 'Asia/Dhaka', 'YYYYMM') AS month");
+  // Hold the month lock through insertion, including archived IDs in the sequence.
+  await db.query('SELECT pg_advisory_xact_lock(454, $1::int)', [month]);
+  const { serial } = await one(db,
+    "SELECT coalesce(max(substr(id,7)::bigint),0)+1 AS serial FROM records WHERE module='enquiries' AND id ~ ('^' || $1::text || '[0-9]+$')",
+    [month],
+  );
+  return month + String(serial).padStart(2, '0');
+}
+
 export async function persist(db, data) {
+  const enquiry = data.module === 'enquiries';
   const args = [data.id, data.status, data.due, data.fields, data.parent];
   const sql = data.id
     ? 'UPDATE records SET status=$2,due=$3,fields=$4,parent=$5,updated_at=now(),version=version+1 WHERE id=$1'
-    : "INSERT INTO records(id,status,due,fields,parent,module,owner_id) VALUES($1::text||'-'||nextval('record_numbers'),$2,$3,$4,$5,$6,$7)";
+    : `INSERT INTO records(id,status,due,fields,parent,module,owner_id) VALUES(${enquiry ? "$1" : "$1::text||'-'||nextval('record_numbers')"},$2,$3,$4,$5,$6,$7)`;
   if (!data.id) {
-    args[0] = data.prefix;
+    args[0] = enquiry ? await nextEnquiryId(db) : data.prefix;
     args.push(data.module, data.user);
   }
   const row = await one(
